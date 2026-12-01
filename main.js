@@ -1258,17 +1258,30 @@ BANK_CFG.owner=((document.getElementById("bank-owner")||{}).value||"").trim().to
 BANK_CFG.descTemplate=((document.getElementById("bank-desc-template")||{}).value||"").trim()||"NICONICO {no}";
 if(!BANK_CFG.account){alert(adminLang==="vi"?"Vui lòng nhập số tài khoản":"口座番号を入力してください");return;}
 localStorage.setItem("nny_bank",JSON.stringify(BANK_CFG));
-// Firestoreへ書き込み。失敗またはfbDb未初期化の場合はpending_syncフラグを立てる
+// Firestoreへ書き込み — 成功/失敗をトーストで明示
 (function(){
 var _bkJson=JSON.stringify(BANK_CFG);
-function _syncBankToFirestore(){
+var _hasEmailAuth=!!(fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.email);
+if(fbDb&&_hasEmailAuth){
 fbDb.collection("pub_config").doc("admin_settings").set({bank:_bkJson},{merge:true})
-.then(function(){localStorage.removeItem("nny_bank_pending_sync");})
-.catch(function(e){console.error("[NNY] pub bank save:",e);localStorage.setItem("nny_bank_pending_sync","1");});
+.then(function(){
+localStorage.removeItem("nny_bank_pending_sync");
+showToast("☁️ 全デバイスに口座情報を同期しました");
+})
+.catch(function(e){
+console.error("[NNY] pub bank save:",e);
+localStorage.setItem("nny_bank_pending_sync","1");
+showToast("⚠️ クラウド同期失敗。Firebase認証を確認してください");
+});
 fbDb.collection("settings").doc("app_config").set({bank:_bkJson},{merge:true}).catch(function(){});
+}else if(fbDb){
+// Firebase接続済みだがメール認証未完了 → pending_syncに保存
+localStorage.setItem("nny_bank_pending_sync","1");
+showToast("⚠️ Firebase認証後に自動同期されます（設定→Firebase→管理者認証）");
+}else{
+// Firebase未設定
+localStorage.setItem("nny_bank_pending_sync","1");
 }
-if(typeof fbDb!=="undefined"&&fbDb){_syncBankToFirestore();}
-else{localStorage.setItem("nny_bank_pending_sync","1");}
 })();
 var area=document.getElementById("bank-test-qr-area");
 if(area){
@@ -1280,7 +1293,6 @@ area.innerHTML=url
 :"<div style='color:var(--red);font-size:11px;'>⚠ "+(adminLang==="vi"?"Không tạo được QR":"QR生成失敗")+"</div>";
 });
 }
-showToast(adminLang==="vi"?"✅ Đã lưu cấu hình ngân hàng":"✅ 銀行設定を保存しました");
 }
 function loadBankConfigUI(){
 if(BANK_CFG.code){var sel=document.getElementById("bank-code");if(sel)for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===BANK_CFG.code){sel.selectedIndex=i;BANK_CFG.bankName=sel.options[i].text;break;}}}
@@ -2137,6 +2149,12 @@ loadFromFirebase(function(ok){
 renderAdminAll();
 if(typeof renderAnalytics==="function")renderAnalytics();
 nnyInitSeenOrders();
+// ローカルに口座情報があればFirestoreへ自動同期（全デバイスで支払い可能にする）
+if(BANK_CFG.account&&fbDb&&fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.email){
+var _bk=JSON.stringify(BANK_CFG);
+fbDb.collection("pub_config").doc("admin_settings").set({bank:_bk},{merge:true}).catch(function(){});
+fbDb.collection("settings").doc("app_config").set({bank:_bk},{merge:true}).catch(function(){});
+}
 if(ok)showToast(adminLang==="vi"?"☁️ Đã tải dữ liệu từ cloud":"☁️ クラウドからデータを読み込みました");
 });
 } else {
