@@ -2091,11 +2091,13 @@ if(fbEnabled){
 loadFromFirebase(function(ok){
 renderAdminAll();
 if(typeof renderAnalytics==="function")renderAnalytics();
+nnyInitSeenOrders();
 if(ok)showToast(adminLang==="vi"?"☁️ Đã tải dữ liệu từ cloud":"☁️ クラウドからデータを読み込みました");
 });
 } else {
 renderAdminAll();
 if(typeof renderAnalytics==="function")renderAnalytics();
+nnyInitSeenOrders();
 }
 }
 // メール認証済みでなければ保存済み資格情報で再ログインしてからデータ読込
@@ -2107,14 +2109,17 @@ fbAuth.signInWithEmailAndPassword(_savedEmail,_savedPwd).then(function(cred){
 fbUser=cred.user;
 sessionStorage.setItem('nny_fb_admin','1');
 _doOpenAdminLoad();
+nnyRequestNotifyPerm();
 }).catch(function(e){
 console.warn('[NNY Auth] openAdmin自動ログイン失敗:',e.message);
 _doOpenAdminLoad();
+nnyRequestNotifyPerm();
 });
 return;
 }
 }
 _doOpenAdminLoad();
+nnyRequestNotifyPerm();
 }
 function exitAdmin(){
 if(window.__ADMIN_AUTO_OPEN){
@@ -2327,6 +2332,7 @@ var cntC=document.getElementById("ord-tab-cnt-cancelled");
 if(cntP)cntP.textContent=pending.length;
 if(cntD)cntD.textContent=done.length;
 if(cntC)cntC.textContent=cancelled.length;
+nnyUpdateBadge();
 var lblP=document.getElementById("ord-tab-lbl-pending");
 var lblD=document.getElementById("ord-tab-lbl-done");
 var lblC=document.getElementById("ord-tab-lbl-cancelled");
@@ -3725,6 +3731,51 @@ fbDb.collection("owner_payments").doc(doc.id).update({status:"confirmed"}).catch
 renderPaymentList();
 }
 
+// ── プッシュ通知 & バッジ ──────────────────────────────────────
+function nnyRequestNotifyPerm(){
+if(!("Notification" in window))return;
+if(Notification.permission==="default"){
+Notification.requestPermission().catch(function(){});
+}
+}
+function nnyUpdateBadge(){
+var cnt=ORDERS.filter(function(o){return o.status!=="done"&&o.status!=="cancelled";}).length;
+if("setAppBadge" in navigator){
+if(cnt>0){navigator.setAppBadge(cnt).catch(function(){});}
+else{navigator.clearAppBadge().catch(function(){});}
+}
+}
+function nnyInitSeenOrders(){
+// 通知なしでseen初期化 — loadFromFirebase完了後に呼び出してポーリング初回の誤発火を防ぐ
+var allNos=ORDERS.map(function(o){return o.no;});
+try{localStorage.setItem("nny_seen_order_nos",JSON.stringify(allNos));}catch(e){}
+nnyUpdateBadge();
+}
+function nnyCheckNewOrders(newOrders){
+if(!newOrders||!newOrders.length)return;
+if(Notification.permission!=="granted")return;
+var seenRaw=localStorage.getItem("nny_seen_order_nos")||"[]";
+var seen;try{seen=JSON.parse(seenRaw);}catch(e){seen=[];}
+var seenSet={};seen.forEach(function(n){seenSet[n]=1;});
+var fresh=newOrders.filter(function(o){
+return !seenSet[o.no]&&o.status!=="done"&&o.status!=="cancelled";
+});
+if(fresh.length){
+var title=fresh.length===1?"🛒 新しい注文が入りました":"🛒 新しい注文が "+fresh.length+" 件入りました";
+var body=fresh.map(function(o){
+var items=(o.items||[]).map(function(it){return (it.ja||it.name||"商品")+" ×"+it.qty;}).join("、");
+return (o.store||o.name||"")+(items?" — "+items:"");
+}).join("\n");
+try{
+new Notification(title,{body:body,icon:"/icons/icon-192.png",badge:"/icons/icon-192.png",tag:"nny-new-order",renotify:true});
+}catch(e){}
+}
+var allNos=newOrders.map(function(o){return o.no;});
+try{localStorage.setItem("nny_seen_order_nos",JSON.stringify(allNos));}catch(e){}
+nnyUpdateBadge();
+}
+// ─────────────────────────────────────────────────────────────
+
 var _fbPollTimer=null;
 function startFbPolling(){
 if(!fbEnabled||!fbDb)return;
@@ -3806,6 +3857,7 @@ merged.push(x);
 });
 ORDERS=merged;
 try{localStorage.setItem("nny_orders",JSON.stringify(ORDERS));}catch(e){}
+nnyCheckNewOrders(ORDERS);
 }
 var _admScr=document.getElementById("admin-screen");
 if(_admScr&&_admScr.classList.contains("on")&&typeof renderAdminOrders2==="function")renderAdminOrders2();
