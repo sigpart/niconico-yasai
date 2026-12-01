@@ -1708,6 +1708,14 @@ d.p=true;chk();
 fbDb.collection("settings").doc("notify_list").get().then(function(doc){if(doc.exists&&doc.data().list)NOTIFY_LIST=doc.data().list;d.n=true;chk();}).catch(function(){d.n=true;chk();});
 } // end _doLoad
 _doLoad();
+// 口座情報を確実に取得（onSnapshotの発火前に支払い画面が開く場合の対策）
+if(!BANK_CFG.account){
+fbDb.collection("pub_config").doc("admin_settings").get().then(function(doc){
+if(doc.exists&&doc.data()&&doc.data().bank){
+try{var bk=JSON.parse(doc.data().bank);BANK_CFG=Object.assign(BANK_CFG,bk);localStorage.setItem("nny_bank",doc.data().bank);}catch(e){}
+}
+}).catch(function(){});
+}
 // 匿名ユーザー向け: pub_config/admin_settings をリアルタイム監視
 fbDb.collection("pub_config").doc("admin_settings").onSnapshot(function(doc){
 if(!doc.exists)return;
@@ -2108,6 +2116,12 @@ loadFromFirebase(function(ok){
 renderAdminAll();
 if(typeof renderAnalytics==="function")renderAnalytics();
 nnyInitSeenOrders();
+// ローカルに口座情報があればFirestoreへ自動同期（全デバイスで支払い可能にする）
+if(BANK_CFG.account&&fbDb&&fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.email){
+var _bk=JSON.stringify(BANK_CFG);
+fbDb.collection("pub_config").doc("admin_settings").set({bank:_bk},{merge:true}).catch(function(){});
+fbDb.collection("settings").doc("app_config").set({bank:_bk},{merge:true}).catch(function(){});
+}
 if(ok)showToast(adminLang==="vi"?"☁️ Đã tải dữ liệu từ cloud":"☁️ クラウドからデータを読み込みました");
 });
 } else {
