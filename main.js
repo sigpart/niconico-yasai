@@ -1323,6 +1323,7 @@ renderSSPreview();
 if(o.payment==="vietqr"){
 var qrC=document.getElementById("qr-container-live");
 if(qrC){
+var _renderVietQR=function(){
 if(BANK_CFG.account&&BANK_CFG.code){
 qrC.style.flexDirection="column";qrC.style.gap="8px";
 qrC.innerHTML='<div style="font-size:28px;">⏳</div><div style="font-size:11px;color:var(--muted);">'+L("QR生成中..","Generating QR..","Đang tạo mã QR..")+'</div>';
@@ -1337,6 +1338,21 @@ qrC.innerHTML='<div style="padding:16px;text-align:center;font-size:12px;color:v
 "Please set bank account in Admin→Settings→VietQR",
 "Vui lòng cài đặt tài khoản ngân hàng trong Cài đặt→VietQR")
 +'</div>';
+}
+};
+if(BANK_CFG.account){
+_renderVietQR();
+} else if(typeof fbDb!=="undefined"&&fbDb){
+// BANK_CFGが未ロードならFirestoreから直接取得して再試行
+qrC.innerHTML='<div style="font-size:28px;">⏳</div>';
+fbDb.collection("pub_config").doc("admin_settings").get().then(function(doc){
+if(doc.exists&&doc.data()&&doc.data().bank){
+try{var bk=JSON.parse(doc.data().bank);BANK_CFG=Object.assign(BANK_CFG,bk);localStorage.setItem("nny_bank",doc.data().bank);}catch(e){}
+}
+_renderVietQR();
+}).catch(function(){_renderVietQR();});
+} else {
+_renderVietQR();
 }
 }
 }
