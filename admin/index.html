@@ -656,7 +656,9 @@ giữa người sản xuất và người tiêu dùng</textarea></div>
 <style>#user-screen{display:none!important}</style>
 <script>
 (function(){
-  if(!sessionStorage.getItem('nny_admin_session')){
+  var hasSession=sessionStorage.getItem('nny_admin_session');
+  var hasSavedCred=localStorage.getItem('nny_admin_email');
+  if(!hasSession&&!hasSavedCred){
     window.location.replace('/');
   }
   window.__ADMIN_AUTO_OPEN = true;
