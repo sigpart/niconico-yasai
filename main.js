@@ -2091,11 +2091,13 @@ if(fbEnabled){
 loadFromFirebase(function(ok){
 renderAdminAll();
 if(typeof renderAnalytics==="function")renderAnalytics();
+nnyInitSeenOrders();
 if(ok)showToast(adminLang==="vi"?"☁️ Đã tải dữ liệu từ cloud":"☁️ クラウドからデータを読み込みました");
 });
 } else {
 renderAdminAll();
 if(typeof renderAnalytics==="function")renderAnalytics();
+nnyInitSeenOrders();
 }
 }
 // メール認証済みでなければ保存済み資格情報で再ログインしてからデータ読込
@@ -2107,9 +2109,11 @@ fbAuth.signInWithEmailAndPassword(_savedEmail,_savedPwd).then(function(cred){
 fbUser=cred.user;
 sessionStorage.setItem('nny_fb_admin','1');
 _doOpenAdminLoad();
+nnyRequestNotifyPerm();
 }).catch(function(e){
 console.warn('[NNY Auth] openAdmin自動ログイン失敗:',e.message);
 _doOpenAdminLoad();
+nnyRequestNotifyPerm();
 });
 return;
 }
@@ -3740,6 +3744,12 @@ if("setAppBadge" in navigator){
 if(cnt>0){navigator.setAppBadge(cnt).catch(function(){});}
 else{navigator.clearAppBadge().catch(function(){});}
 }
+}
+function nnyInitSeenOrders(){
+// 通知なしでseen初期化 — loadFromFirebase完了後に呼び出してポーリング初回の誤発火を防ぐ
+var allNos=ORDERS.map(function(o){return o.no;});
+try{localStorage.setItem("nny_seen_order_nos",JSON.stringify(allNos));}catch(e){}
+nnyUpdateBadge();
 }
 function nnyCheckNewOrders(newOrders){
 if(!newOrders||!newOrders.length)return;
