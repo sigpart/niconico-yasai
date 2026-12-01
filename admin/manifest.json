@@ -2,6 +2,7 @@
   "name": "niconico便 管理画面",
   "short_name": "NNY管理",
   "description": "niconico便 農家・管理者用パネル",
+  "id": "/admin/",
   "start_url": "/admin/",
   "scope": "/admin/",
   "display": "standalone",
