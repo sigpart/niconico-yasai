@@ -1258,7 +1258,18 @@ BANK_CFG.owner=((document.getElementById("bank-owner")||{}).value||"").trim().to
 BANK_CFG.descTemplate=((document.getElementById("bank-desc-template")||{}).value||"").trim()||"NICONICO {no}";
 if(!BANK_CFG.account){alert(adminLang==="vi"?"Vui lòng nhập số tài khoản":"口座番号を入力してください");return;}
 localStorage.setItem("nny_bank",JSON.stringify(BANK_CFG));
-if(typeof fbDb!=="undefined"&&fbDb){var _bkJson=JSON.stringify(BANK_CFG);fbDb.collection("settings").doc("app_config").set({bank:_bkJson},{merge:true}).catch(function(e){console.error("[NNY] bank cfg save:",e);});fbDb.collection("pub_config").doc("admin_settings").set({bank:_bkJson},{merge:true}).catch(function(e){console.error("[NNY] pub bank save:",e);});}
+// Firestoreへ書き込み。失敗またはfbDb未初期化の場合はpending_syncフラグを立てる
+(function(){
+var _bkJson=JSON.stringify(BANK_CFG);
+function _syncBankToFirestore(){
+fbDb.collection("pub_config").doc("admin_settings").set({bank:_bkJson},{merge:true})
+.then(function(){localStorage.removeItem("nny_bank_pending_sync");})
+.catch(function(e){console.error("[NNY] pub bank save:",e);localStorage.setItem("nny_bank_pending_sync","1");});
+fbDb.collection("settings").doc("app_config").set({bank:_bkJson},{merge:true}).catch(function(){});
+}
+if(typeof fbDb!=="undefined"&&fbDb){_syncBankToFirestore();}
+else{localStorage.setItem("nny_bank_pending_sync","1");}
+})();
 var area=document.getElementById("bank-test-qr-area");
 if(area){
 area.style.display="block";
@@ -1479,6 +1490,16 @@ var stat=document.getElementById("fb-auth-status");
 if(stat){
 if(user&&user.email){stat.textContent="✅ "+user.email+" でログイン済み";stat.style.color="var(--g1)";}
 else if(localStorage.getItem("nny_admin_email")){stat.textContent="🔄 自動ログイン中...";stat.style.color="var(--muted)";}
+}
+// メール認証成功時: 保留中の口座情報同期を実行
+if(user&&user.email&&localStorage.getItem("nny_bank_pending_sync")&&fbDb){
+var _bk=localStorage.getItem("nny_bank");
+if(_bk){
+fbDb.collection("pub_config").doc("admin_settings").set({bank:_bk},{merge:true})
+.then(function(){localStorage.removeItem("nny_bank_pending_sync");})
+.catch(function(){});
+fbDb.collection("settings").doc("app_config").set({bank:_bk},{merge:true}).catch(function(){});
+}
 }
 });
 // 管理者セッション中はFirebase管理者認証を自動実行（PIN省略時も含む）
