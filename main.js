@@ -1275,11 +1275,9 @@ showToast("⚠️ クラウド同期失敗。Firebase認証を確認してくだ
 });
 fbDb.collection("settings").doc("app_config").set({bank:_bkJson},{merge:true}).catch(function(){});
 }else if(fbDb){
-// Firebase接続済みだがメール認証未完了 → pending_syncに保存
 localStorage.setItem("nny_bank_pending_sync","1");
 showToast("⚠️ Firebase認証後に自動同期されます（設定→Firebase→管理者認証）");
 }else{
-// Firebase未設定
 localStorage.setItem("nny_bank_pending_sync","1");
 }
 })();
