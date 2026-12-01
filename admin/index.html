@@ -299,6 +299,24 @@
 </div>
 <div class="admin-body">
 <div id="adm-tab-main">
+<!-- PWAインストールバナー -->
+<div id="pwa-banner" style="display:none;margin:12px 16px 0;padding:12px 14px;background:#e8f5e9;border:1.5px solid #a5d6a7;border-radius:10px;font-size:13px;line-height:1.6;">
+  <div id="pwa-banner-ios">
+    <div style="font-weight:700;color:#2e7d32;margin-bottom:4px;">📲 ホーム画面に追加する方法（iPhone/iPad）</div>
+    <ol style="margin:0 0 0 18px;padding:0;color:#1b5e20;">
+      <li>Safariの下部ツールバーの <strong>共有ボタン</strong>（四角から矢印）をタップ</li>
+      <li>「<strong>ホーム画面に追加</strong>」を選択</li>
+      <li>右上の「追加」をタップ</li>
+    </ol>
+    <div style="margin-top:6px;font-size:12px;color:#555;">追加後はホーム画面の「NNY管理」から直接開けます</div>
+  </div>
+  <div id="pwa-banner-android" style="display:none;">
+    <div style="font-weight:700;color:#2e7d32;margin-bottom:6px;">📲 ホーム画面に追加できます</div>
+    <button id="pwa-install-btn" style="padding:8px 18px;background:#2e7d32;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">インストール</button>
+    <span style="font-size:12px;color:#555;margin-left:8px;">「NNY管理」としてホーム画面に追加</span>
+  </div>
+  <button onclick="document.getElementById('pwa-banner').style.display='none'" style="float:right;margin-top:-28px;background:none;border:none;font-size:16px;cursor:pointer;color:#888;">✕</button>
+</div>
 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px 0;">
 <select id="aq-year" onchange="renderAdminStats()" style="padding:6px 10px;border:1.5px solid var(--g3);border-radius:8px;font-size:12px;font-family:inherit;background:#fff;"></select>
 <select id="aq-month" onchange="renderAdminStats()" style="padding:6px 10px;border:1.5px solid var(--g3);border-radius:8px;font-size:12px;font-family:inherit;background:#fff;"></select>
@@ -662,6 +680,37 @@ function switchAdminTab(tab){
 }
 document.addEventListener('DOMContentLoaded',function(){
   switchAdminTab('main');
+  // PWAインストールバナー制御
+  var banner=document.getElementById('pwa-banner');
+  var dismissed=localStorage.getItem('nny_pwa_banner_dismissed');
+  if(banner&&!dismissed&&!window.matchMedia('(display-mode: standalone)').matches){
+    var ua=navigator.userAgent;
+    var isIOS=/iphone|ipad|ipod/i.test(ua)&&!window.MSStream;
+    var isAndroid=/android/i.test(ua);
+    if(isIOS){
+      banner.style.display='block';
+      document.getElementById('pwa-banner-ios').style.display='block';
+    } else if(isAndroid){
+      // Android: beforeinstallpromptイベントで制御
+    }
+  }
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();
+    window._pwaInstallEvt=e;
+    var banner=document.getElementById('pwa-banner');
+    var dismissed=localStorage.getItem('nny_pwa_banner_dismissed');
+    if(banner&&!dismissed&&!window.matchMedia('(display-mode: standalone)').matches){
+      banner.style.display='block';
+      document.getElementById('pwa-banner-android').style.display='block';
+    }
+    var btn=document.getElementById('pwa-install-btn');
+    if(btn){btn.onclick=function(){
+      if(window._pwaInstallEvt){window._pwaInstallEvt.prompt();window._pwaInstallEvt.userChoice.then(function(){window._pwaInstallEvt=null;document.getElementById('pwa-banner').style.display='none';try{localStorage.setItem('nny_pwa_banner_dismissed','1');}catch(e){}});}
+    };}
+  });
+  document.getElementById('pwa-banner').addEventListener('click',function(e){
+    if(e.target.tagName==='BUTTON'&&e.target.textContent==='✕'){try{localStorage.setItem('nny_pwa_banner_dismissed','1');}catch(err){}}
+  });
 });
 </script>
 <div id="qr-overlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:9999;flex-direction:column;align-items:center;justify-content:center;">
