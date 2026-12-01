@@ -658,9 +658,12 @@ giữa người sản xuất và người tiêu dùng</textarea></div>
 (function(){
   var hasSession=sessionStorage.getItem('nny_admin_session');
   var hasSavedCred=localStorage.getItem('nny_admin_email');
-  if(!hasSession&&!hasSavedCred){
+  var hasVisited=localStorage.getItem('nny_admin_visited');
+  if(!hasSession&&!hasSavedCred&&!hasVisited){
     window.location.replace('/');
   }
+  // 管理画面を開いたデバイスにフラグを立てる（PWA再起動時も管理画面を開けるように）
+  try{localStorage.setItem('nny_admin_visited','1');}catch(e){}
   window.__ADMIN_AUTO_OPEN = true;
 })();
 </script>
