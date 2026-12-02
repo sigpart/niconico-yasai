@@ -1,0 +1,16 @@
+{
+  "name": "niconico便 飲食店発注",
+  "short_name": "NNY 発注",
+  "description": "niconico便 飲食店・事業者向け発注ポータル",
+  "id": "/owner/",
+  "start_url": "/owner/",
+  "scope": "/owner/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1a4b8a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
