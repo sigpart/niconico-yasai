@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<title>niconico便 BtoB発注ポータル</title>
+<title>NICO NICO便 事業者様向け発注ポータル</title>
 <link rel="manifest" href="/owner/manifest.json">
 <meta name="theme-color" content="#1a4b8a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="NNY BtoB">
+<meta name="apple-mobile-web-app-title" content="NNY 事業者">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
@@ -174,7 +174,8 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
 <div id="toast"></div>
 
 <div id="app-header">
-  <h1>🥬 niconico便 BtoB</h1>
+  <a href="/" style="display:inline-flex;align-items:center;gap:4px;color:rgba(255,255,255,.85);font-size:12px;font-weight:700;text-decoration:none;padding:5px 10px;border:1px solid rgba(255,255,255,.35);border-radius:16px;white-space:nowrap;flex-shrink:0;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,.15)'" onmouseout="this.style.background='transparent'">← トップへ</a>
+  <h1 style="flex:1;text-align:center;font-size:15px;">🥬 NICO NICO便 事業者様向け</h1>
   <div id="header-right">
     <span id="header-store"></span>
     <select id="lang-select" onchange="setLang(this.value)">
@@ -380,7 +381,7 @@ var _chatUnsubscribe=null;
 // ---- TRANSLATIONS ----
 var T={
   ja:{
-    login_title:"BtoB発注ポータル",login_subtitle:"飲食店・事業者専用ログイン",
+    login_title:"事業者様向け発注ポータル",login_subtitle:"飲食店・事業者専用ログイン",
     label_email:"メールアドレス",label_pwd:"パスワード",login_btn:"ログイン",register_link:"新規登録（初回のみ）",
     tab_home:"ホーム",tab_sub:"サブスク",tab_history:"履歴",tab_invoice:"請求",tab_chat:"チャット",tab_account:"アカウント",
     home_welcome:"おはようございます！",
@@ -424,7 +425,7 @@ var T={
     next_del_none:"サブスク設定がありません"
   },
   en:{
-    login_title:"BtoB Order Portal",login_subtitle:"For Restaurants & Food Businesses",
+    login_title:"Business Order Portal",login_subtitle:"For Restaurants & Food Businesses",
     label_email:"Email Address",label_pwd:"Password",login_btn:"Login",register_link:"New Registration",
     tab_home:"Home",tab_sub:"Subscription",tab_history:"History",tab_invoice:"Invoice",tab_chat:"Chat",tab_account:"Account",
     home_welcome:"Good morning!",
@@ -468,7 +469,7 @@ var T={
     next_del_none:"No subscription set"
   },
   vi:{
-    login_title:"Cổng đặt hàng BtoB",login_subtitle:"Dành cho nhà hàng & doanh nghiệp",
+    login_title:"Cổng đặt hàng doanh nghiệp",login_subtitle:"Dành cho nhà hàng & doanh nghiệp",
     label_email:"Địa chỉ email",label_pwd:"Mật khẩu",login_btn:"Đăng nhập",register_link:"Đăng ký mới",
     tab_home:"Trang chủ",tab_sub:"Đặt lịch",tab_history:"Lịch sử",tab_invoice:"Hóa đơn",tab_chat:"Chat",tab_account:"Tài khoản",
     home_welcome:"Xin chào!",
