@@ -3799,15 +3799,35 @@ renderPaymentList();
 function nnyRequestNotifyPerm(){
 if(!("Notification" in window))return;
 if(Notification.permission==="default"){
-Notification.requestPermission().catch(function(){});
+Notification.requestPermission().then(function(perm){
+if(perm==="granted"&&navigator.serviceWorker){
+// SW登録確認 — 権限取得直後にSWが未controlの場合に再登録
+navigator.serviceWorker.getRegistration("/admin/").then(function(reg){
+if(!reg){navigator.serviceWorker.register("/admin/sw.js",{scope:"/admin/"}).catch(function(){});}
+});
 }
+}).catch(function(){});
+}
+}
+function _getSWReg(cb){
+if(navigator.serviceWorker&&navigator.serviceWorker.controller){
+cb(navigator.serviceWorker.controller);return;
+}
+if(navigator.serviceWorker){
+navigator.serviceWorker.ready.then(function(reg){cb(reg.active||null);}).catch(function(){cb(null);});
+}else{cb(null);}
 }
 function nnyUpdateBadge(){
 var cnt=ORDERS.filter(function(o){return o.status!=="done"&&o.status!=="cancelled";}).length;
+// SWに委譲（PWAバッジAPIはSWコンテキストが確実）
+_getSWReg(function(sw){
+if(sw){sw.postMessage({type:"UPDATE_BADGE",count:cnt});return;}
+// フォールバック: 直接API
 if("setAppBadge" in navigator){
 if(cnt>0){navigator.setAppBadge(cnt).catch(function(){});}
 else{navigator.clearAppBadge().catch(function(){});}
 }
+});
 }
 function nnyInitSeenOrders(){
 // 通知なしでseen初期化 — loadFromFirebase完了後に呼び出してポーリング初回の誤発火を防ぐ
@@ -3825,14 +3845,20 @@ var fresh=newOrders.filter(function(o){
 return !seenSet[o.no]&&o.status!=="done"&&o.status!=="cancelled";
 });
 if(fresh.length){
+// SWに通知を委譲（PWAではSW経由でないと確実に届かない）
+_getSWReg(function(sw){
+if(sw){
+sw.postMessage({type:"NOTIFY_NEW_ORDERS",orders:fresh,count:fresh.length});
+}else{
+// フォールバック: 直接Notification（ブラウザ表示時のみ有効）
 var title=fresh.length===1?"🛒 新しい注文が入りました":"🛒 新しい注文が "+fresh.length+" 件入りました";
 var body=fresh.map(function(o){
 var items=(o.items||[]).map(function(it){return (it.ja||it.name||"商品")+" ×"+it.qty;}).join("、");
 return (o.store||o.name||"")+(items?" — "+items:"");
 }).join("\n");
-try{
-new Notification(title,{body:body,icon:"/icons/icon-192.png",badge:"/icons/icon-192.png",tag:"nny-new-order",renotify:true});
-}catch(e){}
+try{new Notification(title,{body:body,icon:"/icons/icon-192.png",badge:"/icons/icon-192.png",tag:"nny-new-order",renotify:true});}catch(e){}
+}
+});
 }
 var allNos=newOrders.map(function(o){return o.no;});
 try{localStorage.setItem("nny_seen_order_nos",JSON.stringify(allNos));}catch(e){}
