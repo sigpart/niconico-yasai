@@ -23,7 +23,8 @@ body{font-family:'Noto Sans JP',sans-serif;background:#f0f4f8;color:#222;min-hei
 #app-header{background:#1a4b8a;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.2);}
 #app-header h1{font-size:16px;font-weight:700;letter-spacing:.5px;}
 #header-right{display:flex;align-items:center;gap:8px;}
-#lang-select{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;}
+#lang-select{background:#2a5fa0;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;-webkit-appearance:none;appearance:none;}
+#lang-select option{background:#1a4b8a;color:#fff;}
 #header-store{font-size:12px;opacity:.85;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 /* ---- LOGIN ---- */
 #login-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 56px);padding:24px 20px;}
@@ -674,24 +675,18 @@ function loadStoreData(uid){
       CUR_STORE={id:uid,name:"",contact:"",phone:"",address:"",email:CUR_USER.email};
       fbDb.collection("btob_stores").doc(uid).set(CUR_STORE);
     }
-    return fbDb.collection("products").get();
-  })
-  .then(function(snap){
-    PRODUCTS_BTOB=[];
-    snap.forEach(function(d){
-      var p=Object.assign({id:d.id},d.data());
-      if(p.pub!==false)PRODUCTS_BTOB.push(p);
-    });
-    if(!PRODUCTS_BTOB.length){
-      PRODUCTS_BTOB=[
-        {id:"2",e:"🥗",ja:"ベビーリーフ",en:"Baby Leaf",vi:"Rau baby",price:50000,price_btob:40000,unit:"袋",uniten:"bag",unitvi:"túi",pub:true},
-        {id:"3",e:"🌿",ja:"ルッコラ",en:"Rocket",vi:"Rau rocket",price:50000,price_btob:40000,unit:"袋",uniten:"bag",unitvi:"túi",pub:true},
-        {id:"12",e:"🍅",ja:"ミニトマト",en:"Cherry Tomato",vi:"Cà chua bi",price:65000,price_btob:52000,unit:"パック",uniten:"pack",unitvi:"hộp",pub:true},
-        {id:"13",e:"🫑",ja:"パプリカ",en:"Bell Pepper",vi:"Ớt chuông",price:40000,price_btob:32000,unit:"個",uniten:"piece",unitvi:"quả",pub:true},
-        {id:"18",e:"🍆",ja:"なす",en:"Eggplant",vi:"Cà tím",price:25000,price_btob:20000,unit:"本",uniten:"piece",unitvi:"quả",pub:true},
-        {id:"23",e:"🥬",ja:"キャベツ",en:"Cabbage",vi:"Bắp cải",price:150000,price_btob:120000,unit:"個",uniten:"head",unitvi:"bắp",pub:true}
-      ];
-    }
+    // BtoB専用商品リスト（BtoCとは別）
+    PRODUCTS_BTOB=[
+      {id:"b1",e:"🥗",ja:"ロケットベビーサラダ",en:"Rocket Baby Salad",vi:"Salad rocket baby",price_btob:0,unit:"袋",uniten:"bag",unitvi:"túi"},
+      {id:"b2",e:"🥬",ja:"ケールベビーサラダ",en:"Kale Baby Salad",vi:"Salad kale baby",price_btob:0,unit:"袋",uniten:"bag",unitvi:"túi"},
+      {id:"b3",e:"🥗",ja:"レタスベビーサラダ",en:"Lettuce Baby Salad",vi:"Salad xà lách baby",price_btob:0,unit:"袋",uniten:"bag",unitvi:"túi"},
+      {id:"b4",e:"🥗",ja:"ミックスサラダベビー",en:"Mix Baby Salad",vi:"Salad cải mix baby",price_btob:0,unit:"袋",uniten:"bag",unitvi:"túi"},
+      {id:"b5",e:"🌿",ja:"大根",en:"Daikon",vi:"Củ cải",price_btob:0,unit:"本",uniten:"piece",unitvi:"củ"},
+      {id:"b6",e:"🌿",ja:"カイメオ",en:"Cải mèo",vi:"Cải mèo",price_btob:0,unit:"袋",uniten:"bag",unitvi:"túi"},
+      {id:"b7",e:"🌿",ja:"カイドンズー",en:"Cải đông dư",vi:"Cải đông dư",price_btob:0,unit:"袋",uniten:"bag",unitvi:"túi"},
+      {id:"b8",e:"🍅",ja:"ミニトマト",en:"Cherry Tomato",vi:"Cà chua bi",price_btob:0,unit:"パック",uniten:"pack",unitvi:"hộp"},
+      {id:"b9",e:"🍅",ja:"大玉トマト",en:"Tomato",vi:"Cà chua to",price_btob:0,unit:"個",uniten:"piece",unitvi:"quả"}
+    ];
     return fbDb.collection("btob_subscriptions").doc(CUR_USER.uid).get();
   })
   .then(function(doc){
