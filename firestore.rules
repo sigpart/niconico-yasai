@@ -74,6 +74,52 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // BtoB店舗プロフィール: 本人のみ読み書き可、管理者も読み取り可
+    match /btob_stores/{storeId} {
+      allow read: if request.auth != null && (
+        request.auth.uid == storeId ||
+        request.auth.token.email != null
+      );
+      allow write: if request.auth != null && request.auth.uid == storeId;
+    }
+
+    // BtoBサブスクリプション設定: 本人のみ読み書き可、管理者も読み取り可
+    match /btob_subscriptions/{storeId} {
+      allow read: if request.auth != null && (
+        request.auth.uid == storeId ||
+        request.auth.token.email != null
+      );
+      allow write: if request.auth != null && request.auth.uid == storeId;
+    }
+
+    // BtoB注文: 本人が作成・読み取り可、更新・削除はメール認証（管理者）のみ
+    match /btob_orders/{orderId} {
+      allow create: if request.auth != null;
+      allow read: if request.auth != null && (
+        resource.data.storeId == request.auth.uid ||
+        request.auth.token.email != null
+      );
+      allow update, delete: if request.auth != null && request.auth.token.email != null;
+    }
+
+    // BtoB請求書: 本人が読み取り可、管理者のみ作成・更新・削除
+    match /btob_invoices/{invoiceId} {
+      allow read: if request.auth != null && (
+        resource.data.storeId == request.auth.uid ||
+        request.auth.token.email != null
+      );
+      allow create, update, delete: if request.auth != null && request.auth.token.email != null;
+    }
+
+    // BtoBチャット（フラットコレクション）: 本人と管理者が読み書き可
+    match /chats/{chatId} {
+      allow create, update: if request.auth != null;
+      allow read, delete: if request.auth != null && (
+        request.auth.token.email != null ||
+        (resource != null && resource.data.storeId == request.auth.uid)
+      );
+    }
+
   }
 }
 

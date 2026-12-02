@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>niconico便 BtoB発注ポータル</title>
+<link rel="manifest" href="/btob/manifest.json">
+<meta name="theme-color" content="#1a4b8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="NNY BtoB">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-app-compat.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-firestore-compat.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-auth-compat.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans JP',sans-serif;background:#f0f4f8;color:#222;min-height:100vh;}
+/* ---- HEADER ---- */
+#app-header{background:#1a4b8a;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.2);}
+#app-header h1{font-size:16px;font-weight:700;letter-spacing:.5px;}
+#header-right{display:flex;align-items:center;gap:8px;}
+#lang-select{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;}
+#header-store{font-size:12px;opacity:.85;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* ---- LOGIN ---- */
+#login-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 56px);padding:24px 20px;}
+.login-card{background:#fff;border-radius:16px;padding:32px 24px;width:100%;max-width:400px;box-shadow:0 4px 24px rgba(0,0,0,.1);}
+.login-logo{text-align:center;margin-bottom:24px;}
+.login-logo .logo-icon{font-size:48px;}
+.login-logo h2{font-size:20px;font-weight:700;color:#1a4b8a;margin-top:8px;}
+.login-logo p{font-size:13px;color:#666;margin-top:4px;}
+.form-group{margin-bottom:16px;}
+.form-group label{display:block;font-size:13px;font-weight:700;color:#444;margin-bottom:6px;}
+.form-group input{width:100%;border:1.5px solid #ddd;border-radius:8px;padding:12px 14px;font-size:15px;outline:none;transition:border-color .2s;}
+.form-group input:focus{border-color:#1a4b8a;}
+.btn-primary{width:100%;background:#1a4b8a;color:#fff;border:none;border-radius:10px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;transition:background .2s;}
+.btn-primary:hover{background:#15396e;}
+.btn-secondary{width:100%;background:#f0f4f8;color:#1a4b8a;border:1.5px solid #1a4b8a;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;margin-top:10px;transition:background .2s;}
+.btn-secondary:hover{background:#e0e8f4;}
+#login-error{color:#e53e3e;font-size:13px;text-align:center;margin-top:12px;min-height:20px;}
+.or-divider{text-align:center;color:#aaa;font-size:13px;margin:12px 0;position:relative;}
+.or-divider::before,.or-divider::after{content:"";display:inline-block;width:40%;height:1px;background:#e0e0e0;vertical-align:middle;margin:0 8px;}
+/* ---- TABS ---- */
+#main-app{display:none;}
+#tab-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e0e0e0;display:flex;z-index:100;box-shadow:0 -2px 8px rgba(0,0,0,.08);}
+.tab-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;font-size:10px;color:#888;cursor:pointer;border:none;background:none;transition:color .2s;}
+.tab-btn .tab-icon{font-size:22px;margin-bottom:2px;}
+.tab-btn.active{color:#1a4b8a;font-weight:700;}
+.tab-content{display:none;padding:16px 16px 80px;}
+.tab-content.active{display:block;}
+/* ---- CARDS ---- */
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);}
+.card-title{font-size:14px;font-weight:700;color:#1a4b8a;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #e8f0fb;}
+.card-title .icon{margin-right:6px;}
+/* ---- STATUS BADGES ---- */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.badge-active{background:#d1fae5;color:#065f46;}
+.badge-pending{background:#fef3c7;color:#92400e;}
+.badge-unpaid{background:#fee2e2;color:#991b1b;}
+.badge-paid{background:#d1fae5;color:#065f46;}
+.badge-skip{background:#e5e7eb;color:#374151;}
+/* ---- HOME TAB ---- */
+.welcome-banner{background:linear-gradient(135deg,#1a4b8a,#2563eb);color:#fff;border-radius:12px;padding:20px;margin-bottom:12px;}
+.welcome-banner h3{font-size:18px;font-weight:700;margin-bottom:4px;}
+.welcome-banner p{font-size:13px;opacity:.85;}
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.stat-card{background:#fff;border-radius:10px;padding:14px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.07);}
+.stat-card .num{font-size:28px;font-weight:700;color:#1a4b8a;}
+.stat-card .label{font-size:11px;color:#666;margin-top:2px;}
+.alert-box{background:#fff7ed;border:1.5px solid #f97316;border-radius:10px;padding:12px 14px;margin-bottom:12px;display:flex;align-items:flex-start;gap:10px;}
+.alert-box .alert-icon{font-size:20px;flex-shrink:0;}
+.alert-box .alert-text{font-size:13px;color:#9a3412;}
+.alert-box .alert-text strong{display:block;font-size:14px;margin-bottom:2px;}
+/* ---- SUBSCRIPTION TAB ---- */
+.sub-item{display:flex;align-items:center;padding:12px 0;border-bottom:1px solid #f0f0f0;}
+.sub-item:last-child{border-bottom:none;}
+.sub-item .item-emoji{font-size:28px;margin-right:12px;flex-shrink:0;}
+.sub-item .item-info{flex:1;}
+.sub-item .item-name{font-size:14px;font-weight:700;}
+.sub-item .item-price{font-size:12px;color:#666;margin-top:2px;}
+.qty-ctrl{display:flex;align-items:center;gap:8px;}
+.qty-btn{width:32px;height:32px;border-radius:50%;border:1.5px solid #1a4b8a;background:#fff;color:#1a4b8a;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;}
+.qty-btn:active{background:#e8f0fb;}
+.qty-val{font-size:16px;font-weight:700;min-width:36px;text-align:center;}
+.sub-add-btn{width:100%;background:#e8f4ee;color:#1a6b2a;border:1.5px dashed #1a6b2a;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;margin-top:10px;}
+.skip-row{display:flex;align-items:center;justify-content:space-between;background:#f9fafb;border-radius:8px;padding:10px 12px;margin-top:8px;}
+.skip-row span{font-size:13px;color:#444;}
+.toggle-switch{position:relative;display:inline-block;width:48px;height:26px;}
+.toggle-switch input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;cursor:pointer;inset:0;background:#ccc;border-radius:26px;transition:.3s;}
+.toggle-slider::before{content:"";position:absolute;width:20px;height:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;}
+input:checked+.toggle-slider{background:#1a4b8a;}
+input:checked+.toggle-slider::before{transform:translateX(22px);}
+/* ---- ORDER HISTORY TAB ---- */
+.order-row{padding:12px 0;border-bottom:1px solid #f0f0f0;}
+.order-row:last-child{border-bottom:none;}
+.order-row .order-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.order-row .order-date{font-size:13px;color:#666;}
+.order-row .order-items{font-size:13px;color:#333;}
+.order-row .order-total{font-size:14px;font-weight:700;color:#1a4b8a;}
+/* ---- INVOICE TAB ---- */
+.invoice-row{padding:14px 0;border-bottom:1px solid #f0f0f0;}
+.invoice-row:last-child{border-bottom:none;}
+.invoice-row .inv-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.invoice-row .inv-month{font-size:14px;font-weight:700;}
+.invoice-row .inv-amount{font-size:16px;font-weight:700;color:#1a4b8a;}
+.invoice-row .inv-desc{font-size:12px;color:#666;margin-bottom:8px;}
+.btn-pay{background:#1a4b8a;color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:700;cursor:pointer;width:100%;}
+.btn-pay:hover{background:#15396e;}
+.qr-wrap{text-align:center;padding:16px;background:#f9fafb;border-radius:10px;margin-top:10px;}
+.qr-wrap .qr-info{font-size:12px;color:#555;margin-top:8px;}
+.qr-wrap .qr-info strong{color:#1a4b8a;}
+.qr-wrap img{max-width:200px;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.12);}
+/* ---- CHAT TAB ---- */
+#chat-msgs{height:calc(100vh - 260px);overflow-y:auto;padding:8px 0;}
+.msg-row{display:flex;margin-bottom:12px;}
+.msg-row.mine{flex-direction:row-reverse;}
+.msg-bubble{max-width:75%;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.5;}
+.msg-row.theirs .msg-bubble{background:#fff;border:1px solid #e0e0e0;border-top-left-radius:2px;}
+.msg-row.mine .msg-bubble{background:#1a4b8a;color:#fff;border-top-right-radius:2px;}
+.msg-time{font-size:10px;color:#aaa;margin:4px 8px 0;align-self:flex-end;}
+.msg-img{max-width:200px;border-radius:8px;cursor:pointer;}
+.chat-input-area{position:fixed;bottom:60px;left:0;right:0;background:#fff;border-top:1px solid #e0e0e0;padding:8px 12px;display:flex;gap:8px;align-items:flex-end;}
+#chat-text{flex:1;border:1.5px solid #ddd;border-radius:10px;padding:8px 12px;font-size:14px;resize:none;max-height:100px;outline:none;}
+#chat-text:focus{border-color:#1a4b8a;}
+.chat-send-btn{background:#1a4b8a;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:16px;cursor:pointer;flex-shrink:0;}
+.chat-img-btn{background:#f0f4f8;color:#1a4b8a;border:1.5px solid #ddd;border-radius:10px;padding:10px 12px;font-size:16px;cursor:pointer;flex-shrink:0;}
+/* ---- ACCOUNT TAB ---- */
+.account-field{margin-bottom:14px;}
+.account-field label{display:block;font-size:12px;font-weight:700;color:#666;margin-bottom:4px;}
+.account-field input,.account-field textarea{width:100%;border:1.5px solid #ddd;border-radius:8px;padding:10px 12px;font-size:14px;outline:none;}
+.account-field input:focus,.account-field textarea:focus{border-color:#1a4b8a;}
+.logout-btn{width:100%;background:#fee2e2;color:#991b1b;border:1.5px solid #fca5a5;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;margin-top:8px;}
+/* ---- PRODUCT PICKER MODAL ---- */
+#modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:flex-end;}
+#modal-overlay.open{display:flex;}
+#modal-sheet{background:#fff;border-radius:16px 16px 0 0;width:100%;max-height:80vh;overflow-y:auto;padding:20px 16px 32px;}
+.modal-close{position:absolute;top:16px;right:16px;background:none;border:none;font-size:22px;cursor:pointer;color:#666;}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:16px;}
+.product-pick-row{display:flex;align-items:center;padding:10px 0;border-bottom:1px solid #f0f0f0;cursor:pointer;}
+.product-pick-row .pp-emoji{font-size:24px;margin-right:12px;}
+.product-pick-row .pp-name{flex:1;font-size:14px;font-weight:700;}
+.product-pick-row .pp-price{font-size:13px;color:#1a4b8a;font-weight:700;}
+/* ---- LOADING / TOAST ---- */
+#loading-overlay{display:none;position:fixed;inset:0;background:rgba(255,255,255,.8);z-index:300;align-items:center;justify-content:center;flex-direction:column;gap:12px;}
+#loading-overlay.show{display:flex;}
+.spinner{width:40px;height:40px;border:4px solid #e0e8f4;border-top-color:#1a4b8a;border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:#333;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .3s,transform .3s;z-index:400;max-width:90%;text-align:center;pointer-events:none;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+/* ---- ADD PRODUCTS MODAL ---- */
+#add-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:flex-end;}
+#add-modal.open{display:flex;}
+#add-modal-sheet{background:#fff;border-radius:16px 16px 0 0;width:100%;max-height:80vh;overflow-y:auto;padding:20px 16px 32px;position:relative;}
+/* ---- NEXT DELIVERY ---- */
+.next-delivery-box{background:#f0f7ff;border:1.5px solid #bfdbfe;border-radius:10px;padding:14px;margin-bottom:12px;}
+.next-delivery-box h4{font-size:13px;font-weight:700;color:#1e40af;margin-bottom:8px;}
+.next-delivery-item{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;color:#333;}
+.next-delivery-item .item-qty{font-weight:700;color:#1a4b8a;}
+/* ---- RESPONSIVE ---- */
+@media(min-width:600px){
+  #main-app,.login-card{max-width:480px;margin:0 auto;}
+  #tab-bar{max-width:480px;left:50%;transform:translateX(-50%);}
+  .chat-input-area{max-width:480px;left:50%;transform:translateX(-50%);}
+}
+</style>
+</head>
+<body>
+
+<div id="loading-overlay" class="show"><div class="spinner"></div><div id="loading-text">Loading...</div></div>
+<div id="toast"></div>
+
+<div id="app-header">
+  <h1>🥬 niconico便 BtoB</h1>
+  <div id="header-right">
+    <span id="header-store"></span>
+    <select id="lang-select" onchange="setLang(this.value)">
+      <option value="ja">🇯🇵 JP</option>
+      <option value="en">🇬🇧 EN</option>
+      <option value="vi">🇻🇳 VI</option>
+    </select>
+  </div>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-icon">🥬</div>
+      <h2 id="login-title">BtoB発注ポータル</h2>
+      <p id="login-subtitle">飲食店・事業者専用ログイン</p>
+    </div>
+    <div class="form-group">
+      <label id="label-email">メールアドレス</label>
+      <input type="email" id="login-email" placeholder="your@restaurant.com" autocomplete="email">
+    </div>
+    <div class="form-group">
+      <label id="label-pwd">パスワード</label>
+      <input type="password" id="login-pwd" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="btn-primary" id="login-btn" onclick="doLogin()"><span id="login-btn-text">ログイン</span></button>
+    <div id="login-error"></div>
+    <div class="or-divider">または</div>
+    <button class="btn-secondary" onclick="showRegister()" id="register-link">新規登録（初回のみ）</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="main-app">
+  <!-- HOME TAB -->
+  <div id="tab-home" class="tab-content active">
+    <div class="welcome-banner">
+      <h3 id="home-welcome">おはようございます！</h3>
+      <p id="home-storename"></p>
+    </div>
+    <div id="home-alert"></div>
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="num" id="stat-sub-items">-</div>
+        <div class="label" id="stat-sub-label">サブスク品目</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="stat-unpaid">-</div>
+        <div class="label" id="stat-unpaid-label">未払い請求</div>
+      </div>
+    </div>
+    <div class="card" id="next-delivery-card">
+      <div class="card-title"><span class="icon">🚚</span><span id="next-del-title">次回配送予定</span></div>
+      <div id="next-delivery-content">
+        <div id="next-delivery-items"></div>
+        <div id="next-delivery-skip-info" style="font-size:12px;color:#888;margin-top:8px;"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">📋</span><span id="recent-orders-title">最近の注文</span></div>
+      <div id="recent-orders-list"></div>
+    </div>
+  </div>
+
+  <!-- SUBSCRIPTION TAB -->
+  <div id="tab-sub" class="tab-content">
+    <div class="card">
+      <div class="card-title"><span class="icon">🔄</span><span id="sub-card-title">毎月の自動発注内容</span></div>
+      <div id="sub-items-list"></div>
+      <button class="sub-add-btn" onclick="openAddProduct()">＋ <span id="sub-add-text">品目を追加</span></button>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">⏸</span><span id="skip-card-title">次回配送スキップ</span></div>
+      <div class="skip-row">
+        <span id="skip-label">来月分をスキップする</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="skip-toggle" onchange="toggleSkip(this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <p id="skip-note" style="font-size:12px;color:#888;margin-top:8px;padding:0 2px;"></p>
+    </div>
+    <div style="text-align:center;padding:8px 0;">
+      <button class="btn-primary" onclick="saveSub()" style="max-width:300px;" id="save-sub-btn">変更を保存する</button>
+    </div>
+  </div>
+
+  <!-- ORDER HISTORY TAB -->
+  <div id="tab-history" class="tab-content">
+    <div class="card">
+      <div class="card-title"><span class="icon">📦</span><span id="history-title">注文・配送履歴</span></div>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <!-- INVOICE TAB -->
+  <div id="tab-invoice" class="tab-content">
+    <div class="card">
+      <div class="card-title"><span class="icon">💴</span><span id="invoice-title">請求・支払い</span></div>
+      <div id="invoice-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">✅</span><span id="paid-title">支払い履歴</span></div>
+      <div id="paid-list"></div>
+    </div>
+  </div>
+
+  <!-- CHAT TAB -->
+  <div id="tab-chat" class="tab-content" style="padding-bottom:120px;">
+    <div class="card-title" style="padding:0 0 8px;"><span class="icon">💬</span><span id="chat-title">農家チャット</span></div>
+    <div id="chat-msgs"></div>
+  </div>
+  <div class="chat-input-area" id="chat-input-area" style="display:none;">
+    <button class="chat-img-btn" onclick="pickChatImage()" title="画像を添付">📎</button>
+    <textarea id="chat-text" rows="1" id="chat-text" placeholder="メッセージを入力…" oninput="autoResizeChat(this)"></textarea>
+    <button class="chat-send-btn" onclick="sendChat()">➤</button>
+    <input type="file" id="chat-img-input" accept="image/*" style="display:none" onchange="sendChatImage(this)">
+  </div>
+
+  <!-- ACCOUNT TAB -->
+  <div id="tab-account" class="tab-content">
+    <div class="card">
+      <div class="card-title"><span class="icon">🏪</span><span id="acc-store-title">店舗情報</span></div>
+      <div class="account-field"><label id="acc-name-label">店舗名</label><input type="text" id="acc-name"></div>
+      <div class="account-field"><label id="acc-contact-label">担当者名</label><input type="text" id="acc-contact"></div>
+      <div class="account-field"><label id="acc-phone-label">電話番号</label><input type="tel" id="acc-phone"></div>
+      <div class="account-field"><label id="acc-addr-label">配送先住所</label><textarea id="acc-addr" rows="2"></textarea></div>
+      <button class="btn-primary" onclick="saveAccount()" id="save-acc-btn">保存する</button>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">🔒</span><span id="pwd-title">パスワード変更</span></div>
+      <div class="account-field"><label id="new-pwd-label">新しいパスワード</label><input type="password" id="new-pwd" placeholder="6文字以上"></div>
+      <div class="account-field"><label id="new-pwd2-label">確認用</label><input type="password" id="new-pwd2" placeholder="もう一度入力"></div>
+      <button class="btn-primary" onclick="changePwd()" id="change-pwd-btn">変更する</button>
+    </div>
+    <div class="card" style="padding-bottom:8px;">
+      <div class="card-title"><span class="icon">📧</span><span>アカウント情報</span></div>
+      <p style="font-size:13px;color:#555;" id="acc-email-disp"></p>
+    </div>
+    <button class="logout-btn" onclick="doLogout()" id="logout-btn">ログアウト</button>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<div id="tab-bar" style="display:none;">
+  <button class="tab-btn active" onclick="switchTab('home',this)" id="tbtn-home">
+    <span class="tab-icon">🏠</span><span data-t="tab_home">ホーム</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('sub',this)" id="tbtn-sub">
+    <span class="tab-icon">🔄</span><span data-t="tab_sub">サブスク</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('history',this)" id="tbtn-history">
+    <span class="tab-icon">📦</span><span data-t="tab_history">履歴</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('invoice',this)" id="tbtn-invoice">
+    <span class="tab-icon">💴</span><span data-t="tab_invoice">請求</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('chat',this)" id="tbtn-chat">
+    <span class="tab-icon">💬</span><span data-t="tab_chat">チャット</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('account',this)" id="tbtn-account">
+    <span class="tab-icon">👤</span><span data-t="tab_account">アカウント</span>
+  </button>
+</div>
+
+<!-- ADD PRODUCT MODAL -->
+<div id="add-modal">
+  <div id="add-modal-sheet">
+    <button class="modal-close" onclick="closeAddModal()">✕</button>
+    <div class="modal-title" id="add-modal-title">品目を追加する</div>
+    <div id="add-product-list"></div>
+  </div>
+</div>
+
+<!-- REGISTER MODAL -->
+<div id="reg-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:16px;padding:28px 24px;width:90%;max-width:380px;position:relative;">
+    <button onclick="closeRegister()" style="position:absolute;top:12px;right:12px;background:none;border:none;font-size:20px;cursor:pointer;">✕</button>
+    <h3 id="reg-title" style="font-size:17px;font-weight:700;margin-bottom:16px;color:#1a4b8a;">新規店舗登録</h3>
+    <div class="form-group"><label id="reg-name-label">店舗名</label><input type="text" id="reg-name" placeholder="例：レストラン山田"></div>
+    <div class="form-group"><label id="label-email2">メールアドレス</label><input type="email" id="reg-email" placeholder="your@restaurant.com"></div>
+    <div class="form-group"><label id="label-pwd2">パスワード（6文字以上）</label><input type="password" id="reg-pwd"></div>
+    <button class="btn-primary" onclick="doRegister()" id="reg-btn">登録する</button>
+    <div id="reg-error" style="color:#e53e3e;font-size:13px;text-align:center;margin-top:10px;"></div>
+  </div>
+</div>
+
+<script>
+var FB_CFG={apiKey:"AIzaSyCE15q3KAPiXCUrzEmsVEL92HtE95eOBUk",authDomain:"nico-nico-yasai-hanoi-order.firebaseapp.com",projectId:"nico-nico-yasai-hanoi-order",storageBucket:"nico-nico-yasai-hanoi-order.firebasestorage.app",messagingSenderId:"733369514912",appId:"1:733369514912:web:cfd55f2632e32c1fba82c5"};
+var BANK_CFG={code:"970422",bankName:"MB Bank",account:"",owner:"",descTemplate:"NICONICO {no}"};
+var CUR_LANG="ja";
+var CUR_USER=null;
+var CUR_STORE=null;
+var CUR_SUB=null;
+var PRODUCTS_BTOB=[];
+var INVOICES=[];
+var ORDERS_BTOB=[];
+var CHATS=[];
+var fbApp=null,fbDb=null,fbAuth=null;
+var _chatUnsubscribe=null;
+
+// ---- TRANSLATIONS ----
+var T={
+  ja:{
+    login_title:"BtoB発注ポータル",login_subtitle:"飲食店・事業者専用ログイン",
+    label_email:"メールアドレス",label_pwd:"パスワード",login_btn:"ログイン",register_link:"新規登録（初回のみ）",
+    tab_home:"ホーム",tab_sub:"サブスク",tab_history:"履歴",tab_invoice:"請求",tab_chat:"チャット",tab_account:"アカウント",
+    home_welcome:"おはようございます！",
+    stat_sub_label:"サブスク品目",stat_unpaid_label:"未払い請求",
+    next_del_title:"次回配送予定",recent_orders_title:"最近の注文",
+    sub_card_title:"毎月の自動発注内容",sub_add_text:"品目を追加",
+    skip_card_title:"次回配送スキップ",skip_label:"来月分をスキップする",
+    skip_note_on:"✅ スキップ設定済み。来月の配送は行われません。",
+    skip_note_off:"来月の配送をスキップしたい場合はオンにしてください。",
+    save_sub_btn:"変更を保存する",
+    history_title:"注文・配送履歴",
+    invoice_title:"請求・支払い",paid_title:"支払い履歴",
+    chat_title:"農家チャット",
+    acc_store_title:"店舗情報",acc_name_label:"店舗名",acc_contact_label:"担当者名",
+    acc_phone_label:"電話番号",acc_addr_label:"配送先住所",save_acc_btn:"保存する",
+    pwd_title:"パスワード変更",new_pwd_label:"新しいパスワード",new_pwd2_label:"確認用",
+    change_pwd_btn:"変更する",logout_btn:"ログアウト",
+    reg_title:"新規店舗登録",reg_name_label:"店舗名",reg_btn:"登録する",
+    add_modal_title:"品目を追加する",
+    no_sub:"サブスク品目がありません。「品目を追加」から商品を選んでください。",
+    no_history:"注文履歴がありません。",
+    no_invoice:"未払い請求はありません。",
+    no_paid:"支払い履歴がありません。",
+    no_chat:"メッセージがありません。農家にメッセージを送ってみましょう。",
+    btn_pay:"VietQRで支払う",
+    status_shipped:"配送済み",status_processing:"手配中",status_pending:"受付中",
+    kg_unit:"kg",msg_placeholder:"メッセージを入力…",
+    alert_unpaid_title:"未払いの請求があります",
+    alert_unpaid_body:"「請求」タブから支払いをお願いします。",
+    sub_saved:"サブスク内容を保存しました",
+    acc_saved:"アカウント情報を保存しました",
+    pwd_changed:"パスワードを変更しました",
+    err_pwd_mismatch:"パスワードが一致しません",
+    err_pwd_short:"パスワードは6文字以上必要です",
+    err_login:"メールアドレスまたはパスワードが正しくありません",
+    err_register:"登録に失敗しました",
+    err_network:"通信エラーが発生しました",
+    loading:"読み込み中...",
+    next_del_skip:"スキップ設定中",
+    reg_name_label2:"店舗名",
+    next_del_none:"サブスク設定がありません"
+  },
+  en:{
+    login_title:"BtoB Order Portal",login_subtitle:"For Restaurants & Food Businesses",
+    label_email:"Email Address",label_pwd:"Password",login_btn:"Login",register_link:"New Registration",
+    tab_home:"Home",tab_sub:"Subscription",tab_history:"History",tab_invoice:"Invoice",tab_chat:"Chat",tab_account:"Account",
+    home_welcome:"Good morning!",
+    stat_sub_label:"Subscribed Items",stat_unpaid_label:"Unpaid Invoices",
+    next_del_title:"Next Delivery",recent_orders_title:"Recent Orders",
+    sub_card_title:"Monthly Auto-Order",sub_add_text:"Add Item",
+    skip_card_title:"Skip Next Delivery",skip_label:"Skip next month's delivery",
+    skip_note_on:"✅ Skip set. Next month's delivery will not proceed.",
+    skip_note_off:"Toggle on to skip next month's delivery.",
+    save_sub_btn:"Save Changes",
+    history_title:"Order & Delivery History",
+    invoice_title:"Billing & Payments",paid_title:"Payment History",
+    chat_title:"Chat with Farmer",
+    acc_store_title:"Store Info",acc_name_label:"Store Name",acc_contact_label:"Contact Person",
+    acc_phone_label:"Phone Number",acc_addr_label:"Delivery Address",save_acc_btn:"Save",
+    pwd_title:"Change Password",new_pwd_label:"New Password",new_pwd2_label:"Confirm",
+    change_pwd_btn:"Change",logout_btn:"Logout",
+    reg_title:"Register New Store",reg_name_label:"Store Name",reg_btn:"Register",
+    add_modal_title:"Add Item",
+    no_sub:"No subscription items. Add items using the button below.",
+    no_history:"No order history.",
+    no_invoice:"No unpaid invoices.",
+    no_paid:"No payment history.",
+    no_chat:"No messages yet. Send a message to the farmer.",
+    btn_pay:"Pay via VietQR",
+    status_shipped:"Delivered",status_processing:"Processing",status_pending:"Received",
+    kg_unit:"kg",msg_placeholder:"Type a message…",
+    alert_unpaid_title:"You have unpaid invoices",
+    alert_unpaid_body:"Please pay from the Invoice tab.",
+    sub_saved:"Subscription saved",
+    acc_saved:"Account info saved",
+    pwd_changed:"Password changed",
+    err_pwd_mismatch:"Passwords do not match",
+    err_pwd_short:"Password must be at least 6 characters",
+    err_login:"Invalid email or password",
+    err_register:"Registration failed",
+    err_network:"Network error",
+    loading:"Loading...",
+    next_del_skip:"Skip set",
+    reg_name_label2:"Store Name",
+    next_del_none:"No subscription set"
+  },
+  vi:{
+    login_title:"Cổng đặt hàng BtoB",login_subtitle:"Dành cho nhà hàng & doanh nghiệp",
+    label_email:"Địa chỉ email",label_pwd:"Mật khẩu",login_btn:"Đăng nhập",register_link:"Đăng ký mới",
+    tab_home:"Trang chủ",tab_sub:"Đặt lịch",tab_history:"Lịch sử",tab_invoice:"Hóa đơn",tab_chat:"Chat",tab_account:"Tài khoản",
+    home_welcome:"Xin chào!",
+    stat_sub_label:"Mặt hàng đặt lịch",stat_unpaid_label:"Hóa đơn chưa thanh toán",
+    next_del_title:"Lần giao hàng tiếp theo",recent_orders_title:"Đơn hàng gần đây",
+    sub_card_title:"Đặt hàng tự động hàng tháng",sub_add_text:"Thêm mặt hàng",
+    skip_card_title:"Bỏ qua lần giao tiếp theo",skip_label:"Bỏ qua tháng tới",
+    skip_note_on:"✅ Đã đặt bỏ qua. Tháng tới sẽ không giao hàng.",
+    skip_note_off:"Bật để bỏ qua lần giao hàng tháng tới.",
+    save_sub_btn:"Lưu thay đổi",
+    history_title:"Lịch sử đơn hàng & giao hàng",
+    invoice_title:"Thanh toán & hóa đơn",paid_title:"Lịch sử thanh toán",
+    chat_title:"Chat với nông dân",
+    acc_store_title:"Thông tin cửa hàng",acc_name_label:"Tên cửa hàng",acc_contact_label:"Người liên hệ",
+    acc_phone_label:"Số điện thoại",acc_addr_label:"Địa chỉ giao hàng",save_acc_btn:"Lưu",
+    pwd_title:"Đổi mật khẩu",new_pwd_label:"Mật khẩu mới",new_pwd2_label:"Xác nhận",
+    change_pwd_btn:"Đổi",logout_btn:"Đăng xuất",
+    reg_title:"Đăng ký cửa hàng mới",reg_name_label:"Tên cửa hàng",reg_btn:"Đăng ký",
+    add_modal_title:"Thêm mặt hàng",
+    no_sub:"Chưa có mặt hàng. Nhấn 'Thêm mặt hàng' để bắt đầu.",
+    no_history:"Chưa có lịch sử đơn hàng.",
+    no_invoice:"Không có hóa đơn chưa thanh toán.",
+    no_paid:"Chưa có lịch sử thanh toán.",
+    no_chat:"Chưa có tin nhắn. Hãy gửi tin cho nông dân.",
+    btn_pay:"Thanh toán qua VietQR",
+    status_shipped:"Đã giao",status_processing:"Đang xử lý",status_pending:"Đã nhận",
+    kg_unit:"kg",msg_placeholder:"Nhập tin nhắn…",
+    alert_unpaid_title:"Bạn có hóa đơn chưa thanh toán",
+    alert_unpaid_body:"Vui lòng thanh toán từ tab Hóa đơn.",
+    sub_saved:"Đã lưu đặt lịch",
+    acc_saved:"Đã lưu thông tin cửa hàng",
+    pwd_changed:"Đã đổi mật khẩu",
+    err_pwd_mismatch:"Mật khẩu không khớp",
+    err_pwd_short:"Mật khẩu phải ít nhất 6 ký tự",
+    err_login:"Email hoặc mật khẩu không đúng",
+    err_register:"Đăng ký thất bại",
+    err_network:"Lỗi kết nối mạng",
+    loading:"Đang tải...",
+    next_del_skip:"Đã đặt bỏ qua",
+    reg_name_label2:"Tên cửa hàng",
+    next_del_none:"Chưa có đặt lịch"
+  }
+};
+
+function t(key){return (T[CUR_LANG]||T.ja)[key]||key;}
+
+function setLang(lang){
+  CUR_LANG=lang;
+  applyTranslations();
+}
+
+function applyTranslations(){
+  document.querySelectorAll("[data-t]").forEach(function(el){
+    var key=el.getAttribute("data-t");
+    el.textContent=t(key);
+  });
+  document.getElementById("login-title").textContent=t("login_title");
+  document.getElementById("login-subtitle").textContent=t("login_subtitle");
+  document.getElementById("label-email").textContent=t("label_email");
+  document.getElementById("label-pwd").textContent=t("label_pwd");
+  document.getElementById("login-btn-text").textContent=t("login_btn");
+  document.getElementById("register-link").textContent=t("register_link");
+  document.getElementById("home-welcome").textContent=t("home_welcome");
+  document.getElementById("stat-sub-label").textContent=t("stat_sub_label");
+  document.getElementById("stat-unpaid-label").textContent=t("stat_unpaid_label");
+  document.getElementById("next-del-title").textContent=t("next_del_title");
+  document.getElementById("recent-orders-title").textContent=t("recent_orders_title");
+  document.getElementById("sub-card-title").textContent=t("sub_card_title");
+  document.getElementById("sub-add-text").textContent=t("sub_add_text");
+  document.getElementById("skip-card-title").textContent=t("skip_card_title");
+  document.getElementById("skip-label").textContent=t("skip_label");
+  document.getElementById("save-sub-btn").textContent=t("save_sub_btn");
+  document.getElementById("history-title").textContent=t("history_title");
+  document.getElementById("invoice-title").textContent=t("invoice_title");
+  document.getElementById("paid-title").textContent=t("paid_title");
+  document.getElementById("chat-title").textContent=t("chat_title");
+  document.getElementById("acc-store-title").textContent=t("acc_store_title");
+  document.getElementById("acc-name-label").textContent=t("acc_name_label");
+  document.getElementById("acc-contact-label").textContent=t("acc_contact_label");
+  document.getElementById("acc-phone-label").textContent=t("acc_phone_label");
+  document.getElementById("acc-addr-label").textContent=t("acc_addr_label");
+  document.getElementById("save-acc-btn").textContent=t("save_acc_btn");
+  document.getElementById("pwd-title").textContent=t("pwd_title");
+  document.getElementById("new-pwd-label").textContent=t("new_pwd_label");
+  document.getElementById("new-pwd2-label").textContent=t("new_pwd2_label");
+  document.getElementById("change-pwd-btn").textContent=t("change_pwd_btn");
+  document.getElementById("logout-btn").textContent=t("logout_btn");
+  document.getElementById("reg-title").textContent=t("reg_title");
+  document.getElementById("reg-name-label").textContent=t("reg_name_label");
+  document.getElementById("reg-btn").textContent=t("reg_btn");
+  document.getElementById("label-email2").textContent=t("label_email");
+  document.getElementById("label-pwd2").textContent=t("label_pwd");
+  document.getElementById("add-modal-title").textContent=t("add_modal_title");
+  document.getElementById("loading-text").textContent=t("loading");
+  var chatTxt=document.getElementById("chat-text");
+  if(chatTxt)chatTxt.placeholder=t("msg_placeholder");
+  renderSkipNote();
+  if(CUR_STORE){renderSubTab();renderHomeTab();renderHistoryTab();renderInvoiceTab();}
+}
+
+// ---- FIREBASE INIT ----
+function initFirebase(){
+  try{
+    if(!firebase.apps.length){fbApp=firebase.initializeApp(FB_CFG);}
+    else{fbApp=firebase.apps[0];}
+    fbDb=firebase.firestore();
+    fbAuth=firebase.auth();
+    fbAuth.onAuthStateChanged(function(user){
+      if(user){
+        CUR_USER=user;
+        loadStoreData(user.uid);
+      }else{
+        CUR_USER=null;
+        showLogin();
+      }
+    });
+  }catch(e){
+    console.error("[BtoB] Firebase init error:",e);
+    hideLoading();
+    showToast(t("err_network"));
+  }
+}
+
+// ---- AUTH ----
+function doLogin(){
+  var email=(document.getElementById("login-email").value||"").trim();
+  var pwd=(document.getElementById("login-pwd").value||"").trim();
+  if(!email||!pwd){setLoginError(t("label_email")+" / "+t("label_pwd"));return;}
+  showLoading();
+  fbAuth.signInWithEmailAndPassword(email,pwd)
+  .then(function(){document.getElementById("login-error").textContent="";})
+  .catch(function(e){hideLoading();setLoginError(t("err_login"));console.error(e);});
+}
+
+function doRegister(){
+  var name=(document.getElementById("reg-name").value||"").trim();
+  var email=(document.getElementById("reg-email").value||"").trim();
+  var pwd=(document.getElementById("reg-pwd").value||"").trim();
+  if(!name||!email||!pwd){document.getElementById("reg-error").textContent=t("label_email");return;}
+  if(pwd.length<6){document.getElementById("reg-error").textContent=t("err_pwd_short");return;}
+  showLoading();
+  fbAuth.createUserWithEmailAndPassword(email,pwd)
+  .then(function(cred){
+    var uid=cred.user.uid;
+    return fbDb.collection("btob_stores").doc(uid).set({
+      name:name,email:email,contact:"",phone:"",address:"",
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+  })
+  .then(function(){closeRegister();})
+  .catch(function(e){hideLoading();document.getElementById("reg-error").textContent=t("err_register");console.error(e);});
+}
+
+function doLogout(){
+  fbAuth.signOut().catch(function(){});
+}
+
+function showLogin(){
+  document.getElementById("login-screen").style.display="flex";
+  document.getElementById("main-app").style.display="none";
+  document.getElementById("tab-bar").style.display="none";
+  document.getElementById("chat-input-area").style.display="none";
+  document.getElementById("header-store").textContent="";
+  hideLoading();
+}
+
+function showRegister(){document.getElementById("reg-modal").style.display="flex";}
+function closeRegister(){document.getElementById("reg-modal").style.display="none";}
+function setLoginError(msg){document.getElementById("login-error").textContent=msg;}
+
+// ---- LOAD DATA ----
+function loadStoreData(uid){
+  showLoading();
+  fbDb.collection("btob_stores").doc(uid).get()
+  .then(function(doc){
+    if(doc.exists){
+      CUR_STORE=Object.assign({id:uid},doc.data());
+    }else{
+      CUR_STORE={id:uid,name:"",contact:"",phone:"",address:"",email:CUR_USER.email};
+      fbDb.collection("btob_stores").doc(uid).set(CUR_STORE);
+    }
+    return fbDb.collection("products").get();
+  })
+  .then(function(snap){
+    PRODUCTS_BTOB=[];
+    snap.forEach(function(d){
+      var p=Object.assign({id:d.id},d.data());
+      if(p.pub!==false)PRODUCTS_BTOB.push(p);
+    });
+    if(!PRODUCTS_BTOB.length){
+      PRODUCTS_BTOB=[
+        {id:"2",e:"🥗",ja:"ベビーリーフ",en:"Baby Leaf",vi:"Rau baby",price:50000,price_btob:40000,unit:"袋",uniten:"bag",unitvi:"túi",pub:true},
+        {id:"3",e:"🌿",ja:"ルッコラ",en:"Rocket",vi:"Rau rocket",price:50000,price_btob:40000,unit:"袋",uniten:"bag",unitvi:"túi",pub:true},
+        {id:"12",e:"🍅",ja:"ミニトマト",en:"Cherry Tomato",vi:"Cà chua bi",price:65000,price_btob:52000,unit:"パック",uniten:"pack",unitvi:"hộp",pub:true},
+        {id:"13",e:"🫑",ja:"パプリカ",en:"Bell Pepper",vi:"Ớt chuông",price:40000,price_btob:32000,unit:"個",uniten:"piece",unitvi:"quả",pub:true},
+        {id:"18",e:"🍆",ja:"なす",en:"Eggplant",vi:"Cà tím",price:25000,price_btob:20000,unit:"本",uniten:"piece",unitvi:"quả",pub:true},
+        {id:"23",e:"🥬",ja:"キャベツ",en:"Cabbage",vi:"Bắp cải",price:150000,price_btob:120000,unit:"個",uniten:"head",unitvi:"bắp",pub:true}
+      ];
+    }
+    return fbDb.collection("btob_subscriptions").doc(CUR_USER.uid).get();
+  })
+  .then(function(doc){
+    if(doc.exists){CUR_SUB=doc.data();}
+    else{CUR_SUB={items:[],skip_next:false};}
+    return fbDb.collection("btob_invoices").where("storeId","==",CUR_USER.uid).orderBy("createdAt","desc").limit(20).get();
+  })
+  .then(function(snap){
+    INVOICES=[];
+    snap.forEach(function(d){INVOICES.push(Object.assign({id:d.id},d.data()));});
+    return fbDb.collection("btob_orders").where("storeId","==",CUR_USER.uid).orderBy("createdAt","desc").limit(20).get();
+  })
+  .then(function(snap){
+    ORDERS_BTOB=[];
+    snap.forEach(function(d){ORDERS_BTOB.push(Object.assign({id:d.id},d.data()));});
+    loadBankConfig();
+    showMainApp();
+    subscribeChat();
+  })
+  .catch(function(e){
+    console.error("[BtoB] loadStoreData error:",e);
+    hideLoading();
+    showToast(t("err_network"));
+  });
+}
+
+function loadBankConfig(){
+  fbDb.collection("pub_config").doc("admin_settings").get()
+  .then(function(doc){
+    if(doc.exists&&doc.data()&&doc.data().bank){
+      try{BANK_CFG=JSON.parse(doc.data().bank);}catch(e){}
+    }
+  }).catch(function(){});
+}
+
+function showMainApp(){
+  document.getElementById("login-screen").style.display="none";
+  document.getElementById("main-app").style.display="block";
+  document.getElementById("tab-bar").style.display="flex";
+  var storeName=CUR_STORE.name||CUR_USER.email||"";
+  document.getElementById("header-store").textContent=storeName;
+  document.getElementById("home-storename").textContent=storeName;
+  document.getElementById("acc-email-disp").textContent=CUR_USER.email||"";
+  document.getElementById("acc-name").value=CUR_STORE.name||"";
+  document.getElementById("acc-contact").value=CUR_STORE.contact||"";
+  document.getElementById("acc-phone").value=CUR_STORE.phone||"";
+  document.getElementById("acc-addr").value=CUR_STORE.address||"";
+  renderHomeTab();
+  renderSubTab();
+  renderHistoryTab();
+  renderInvoiceTab();
+  applyTranslations();
+  hideLoading();
+}
+
+// ---- TAB SWITCHING ----
+function switchTab(tab,btn){
+  document.querySelectorAll(".tab-content").forEach(function(el){el.classList.remove("active");});
+  document.querySelectorAll(".tab-btn").forEach(function(el){el.classList.remove("active");});
+  document.getElementById("tab-"+tab).classList.add("active");
+  btn.classList.add("active");
+  document.getElementById("chat-input-area").style.display=(tab==="chat")?"flex":"none";
+  if(tab==="chat")scrollChatToBottom();
+}
+
+// ---- HOME TAB ----
+function renderHomeTab(){
+  var unpaidCount=INVOICES.filter(function(inv){return inv.status==="unpaid";}).length;
+  var subCount=(CUR_SUB&&CUR_SUB.items)?CUR_SUB.items.length:0;
+  document.getElementById("stat-sub-items").textContent=subCount;
+  document.getElementById("stat-unpaid").textContent=unpaidCount;
+  var alertBox=document.getElementById("home-alert");
+  if(unpaidCount>0){
+    alertBox.innerHTML='<div class="alert-box"><div class="alert-icon">⚠️</div><div class="alert-text"><strong>'+escHtml(t("alert_unpaid_title"))+'</strong>'+escHtml(t("alert_unpaid_body"))+'</div></div>';
+  }else{alertBox.innerHTML="";}
+  renderNextDelivery();
+  renderRecentOrders();
+}
+
+function renderNextDelivery(){
+  var el=document.getElementById("next-delivery-items");
+  var skipEl=document.getElementById("next-delivery-skip-info");
+  if(!CUR_SUB||!CUR_SUB.items||!CUR_SUB.items.length){
+    el.innerHTML='<p style="font-size:13px;color:#888;">'+escHtml(t("next_del_none"))+'</p>';
+    skipEl.textContent="";
+    return;
+  }
+  if(CUR_SUB.skip_next){
+    el.innerHTML='<p style="font-size:13px;color:#888;"><span style="font-size:16px;">⏸</span> '+escHtml(t("next_del_skip"))+'</p>';
+    skipEl.textContent="";
+    return;
+  }
+  var html="";
+  CUR_SUB.items.forEach(function(item){
+    var p=findProduct(item.productId);
+    var name=p?(CUR_LANG==="en"?p.en:CUR_LANG==="vi"?p.vi:p.ja)||p.ja||item.productId:item.productId;
+    html+='<div class="next-delivery-item"><span>'+(p?p.e+" ":"")+escHtml(name)+'</span><span class="item-qty">'+item.qty+' '+t("kg_unit")+'</span></div>';
+  });
+  el.innerHTML=html;
+  skipEl.textContent="";
+}
+
+function renderRecentOrders(){
+  var el=document.getElementById("recent-orders-list");
+  if(!ORDERS_BTOB.length){el.innerHTML='<p style="font-size:13px;color:#888;">'+escHtml(t("no_history"))+'</p>';return;}
+  var recent=ORDERS_BTOB.slice(0,3);
+  var html="";
+  recent.forEach(function(o){
+    var date=o.createdAt?formatDate(o.createdAt.toDate?o.createdAt.toDate():new Date(o.createdAt)):"";
+    var status=t("status_"+(o.status||"pending"));
+    var statusClass=o.status==="shipped"?"badge-active":o.status==="processing"?"badge-pending":"badge-pending";
+    var itemsText=(o.items||[]).map(function(it){return escHtml(it.name||it.productId)+" ×"+it.qty+t("kg_unit");}).join("、");
+    var total=o.total?formatPrice(o.total):"";
+    html+='<div class="order-row"><div class="order-meta"><span class="order-date">'+escHtml(date)+'</span><span class="badge '+statusClass+'">'+escHtml(status)+'</span></div><div class="order-items">'+itemsText+'</div>'+(total?'<div class="order-total">'+total+'</div>':"")+'</div>';
+  });
+  el.innerHTML=html;
+}
+
+// ---- SUBSCRIPTION TAB ----
+function renderSubTab(){
+  var el=document.getElementById("sub-items-list");
+  if(!CUR_SUB||!CUR_SUB.items||!CUR_SUB.items.length){
+    el.innerHTML='<p style="font-size:13px;color:#888;padding:8px 0;">'+escHtml(t("no_sub"))+'</p>';
+  }else{
+    var html="";
+    CUR_SUB.items.forEach(function(item,idx){
+      var p=findProduct(item.productId);
+      var name=p?(CUR_LANG==="en"?p.en:CUR_LANG==="vi"?p.vi:p.ja)||p.ja||item.productId:item.productId;
+      var emoji=p?p.e:"🥬";
+      var pricePerKg=p?(p.price_btob||p.price||0):0;
+      var total=pricePerKg*item.qty;
+      html+='<div class="sub-item">';
+      html+='<div class="item-emoji">'+emoji+'</div>';
+      html+='<div class="item-info"><div class="item-name">'+escHtml(name)+'</div>';
+      html+='<div class="item-price">'+formatPrice(pricePerKg)+'/'+t("kg_unit")+' × '+item.qty+t("kg_unit")+' = '+formatPrice(total)+'</div></div>';
+      html+='<div class="qty-ctrl"><button class="qty-btn" onclick="changeQty('+idx+',-1)">−</button>';
+      html+='<span class="qty-val">'+item.qty+'</span>';
+      html+='<button class="qty-btn" onclick="changeQty('+idx+',1)">＋</button>';
+      html+='<button onclick="removeSubItem('+idx+')" style="background:none;border:none;font-size:18px;cursor:pointer;padding:0 6px;color:#ccc;">✕</button></div>';
+      html+='</div>';
+    });
+    el.innerHTML=html;
+  }
+  var skip=CUR_SUB&&CUR_SUB.skip_next;
+  document.getElementById("skip-toggle").checked=!!skip;
+  renderSkipNote();
+}
+
+function renderSkipNote(){
+  var skip=CUR_SUB&&CUR_SUB.skip_next;
+  document.getElementById("skip-note").textContent=skip?t("skip_note_on"):t("skip_note_off");
+}
+
+function changeQty(idx,delta){
+  if(!CUR_SUB||!CUR_SUB.items)return;
+  var item=CUR_SUB.items[idx];
+  if(!item)return;
+  item.qty=Math.max(1,item.qty+delta);
+  renderSubTab();
+}
+
+function removeSubItem(idx){
+  if(!CUR_SUB||!CUR_SUB.items)return;
+  CUR_SUB.items.splice(idx,1);
+  renderSubTab();
+}
+
+function toggleSkip(val){
+  if(!CUR_SUB)CUR_SUB={items:[],skip_next:false};
+  CUR_SUB.skip_next=val;
+  renderSkipNote();
+}
+
+function saveSub(){
+  if(!CUR_USER)return;
+  showLoading();
+  fbDb.collection("btob_subscriptions").doc(CUR_USER.uid).set(CUR_SUB,{merge:true})
+  .then(function(){hideLoading();showToast(t("sub_saved"));renderHomeTab();})
+  .catch(function(e){hideLoading();showToast(t("err_network"));console.error(e);});
+}
+
+function openAddProduct(){
+  var modal=document.getElementById("add-modal");
+  modal.classList.add("open");
+  var list=document.getElementById("add-product-list");
+  var currentIds={};
+  if(CUR_SUB&&CUR_SUB.items)CUR_SUB.items.forEach(function(it){currentIds[it.productId]=1;});
+  var available=PRODUCTS_BTOB.filter(function(p){return !currentIds[p.id];});
+  if(!available.length){list.innerHTML='<p style="color:#888;font-size:13px;text-align:center;padding:20px;">すべての商品を追加済みです</p>';return;}
+  var html="";
+  available.forEach(function(p){
+    var name=CUR_LANG==="en"?p.en:CUR_LANG==="vi"?p.vi:p.ja;
+    var pricePerKg=p.price_btob||p.price||0;
+    html+='<div class="product-pick-row" onclick="addSubItem(\''+escHtml(p.id||p.ja)+'\')">';
+    html+='<span class="pp-emoji">'+(p.e||"🥬")+'</span>';
+    html+='<span class="pp-name">'+escHtml(name||p.ja||"")+'</span>';
+    html+='<span class="pp-price">'+formatPrice(pricePerKg)+'/'+t("kg_unit")+'</span>';
+    html+='</div>';
+  });
+  list.innerHTML=html;
+}
+
+function addSubItem(productId){
+  if(!CUR_SUB)CUR_SUB={items:[],skip_next:false};
+  if(!CUR_SUB.items)CUR_SUB.items=[];
+  CUR_SUB.items.push({productId:productId,qty:1});
+  closeAddModal();
+  renderSubTab();
+}
+
+function closeAddModal(){
+  document.getElementById("add-modal").classList.remove("open");
+}
+
+// ---- ORDER HISTORY TAB ----
+function renderHistoryTab(){
+  var el=document.getElementById("history-list");
+  if(!ORDERS_BTOB.length){el.innerHTML='<p style="font-size:13px;color:#888;">'+escHtml(t("no_history"))+'</p>';return;}
+  var html="";
+  ORDERS_BTOB.forEach(function(o){
+    var date=o.createdAt?formatDate(o.createdAt.toDate?o.createdAt.toDate():new Date(o.createdAt)):"";
+    var status=t("status_"+(o.status||"pending"));
+    var statusClass=o.status==="shipped"?"badge-active":o.status==="processing"?"badge-pending":"badge-pending";
+    var itemsText=(o.items||[]).map(function(it){return escHtml(it.name||it.productId)+" ×"+it.qty+t("kg_unit");}).join("、");
+    var total=o.total?formatPrice(o.total):"";
+    html+='<div class="order-row"><div class="order-meta"><span class="order-date">'+escHtml(date)+'</span><span class="badge '+statusClass+'">'+escHtml(status)+'</span></div><div class="order-items">'+itemsText+'</div>'+(total?'<div class="order-total">'+escHtml(total)+'</div>':"")+'</div>';
+  });
+  el.innerHTML=html;
+}
+
+// ---- INVOICE TAB ----
+function renderInvoiceTab(){
+  var unpaid=INVOICES.filter(function(inv){return inv.status==="unpaid";});
+  var paid=INVOICES.filter(function(inv){return inv.status==="paid";});
+  var invEl=document.getElementById("invoice-list");
+  var paidEl=document.getElementById("paid-list");
+  if(!unpaid.length){invEl.innerHTML='<p style="font-size:13px;color:#888;">'+escHtml(t("no_invoice"))+'</p>';}
+  else{
+    var html="";
+    unpaid.forEach(function(inv){
+      var month=inv.month||"";
+      var amount=inv.amount?formatPrice(inv.amount):"";
+      html+='<div class="invoice-row" id="inv-'+escHtml(inv.id)+'">';
+      html+='<div class="inv-header"><span class="inv-month">'+escHtml(month)+'</span><span class="inv-amount">'+escHtml(amount)+'</span></div>';
+      html+='<div class="inv-desc">'+(inv.note?escHtml(inv.note):"")+'</div>';
+      html+='<span class="badge badge-unpaid">未払い</span>';
+      html+='<button class="btn-pay" style="margin-top:10px;" onclick="showQR(\''+escHtml(inv.id)+'\','+Number(inv.amount||0)+')">'+escHtml(t("btn_pay"))+'</button>';
+      html+='<div id="qr-'+escHtml(inv.id)+'"></div>';
+      html+='</div>';
+    });
+    invEl.innerHTML=html;
+  }
+  if(!paid.length){paidEl.innerHTML='<p style="font-size:13px;color:#888;">'+escHtml(t("no_paid"))+'</p>';}
+  else{
+    var html2="";
+    paid.forEach(function(inv){
+      var month=inv.month||"";
+      var amount=inv.amount?formatPrice(inv.amount):"";
+      var paidDate=inv.paidAt?formatDate(inv.paidAt.toDate?inv.paidAt.toDate():new Date(inv.paidAt)):"";
+      html2+='<div class="invoice-row"><div class="inv-header"><span class="inv-month">'+escHtml(month)+'</span><span class="inv-amount">'+escHtml(amount)+'</span></div>';
+      html2+='<div class="inv-desc">'+escHtml(paidDate)+'</div><span class="badge badge-paid">支払済</span></div>';
+    });
+    paidEl.innerHTML=html2;
+  }
+}
+
+function showQR(invId,amount){
+  var el=document.getElementById("qr-"+invId);
+  if(!el)return;
+  if(el.dataset.shown==="1"){el.innerHTML="";el.dataset.shown="0";return;}
+  el.dataset.shown="1";
+  var storeId=CUR_USER?CUR_USER.uid.slice(-8):"BTOB";
+  var desc=("NICONICO "+storeId).replace(/[^A-Z0-9 ]/gi,"").toUpperCase().trim().slice(0,25);
+  var code=BANK_CFG.code||"970422";
+  var acc=(BANK_CFG.account||"").trim();
+  if(!acc){el.innerHTML='<p style="color:#e53e3e;font-size:13px;text-align:center;padding:12px;">口座番号が未設定です。管理者にお問い合わせください。</p>';return;}
+  var amtParam=amount>0?"&amount="+amount:"";
+  var qrUrl="https://img.vietqr.io/image/"+encodeURIComponent(code)+"-"+encodeURIComponent(acc)+"-compact2.jpg?addInfo="+encodeURIComponent(desc)+"&accountName="+encodeURIComponent(BANK_CFG.owner||"")+""+amtParam;
+  el.innerHTML='<div class="qr-wrap"><img src="'+qrUrl+'" alt="VietQR" style="max-width:200px;border-radius:8px;"><div class="qr-info"><strong>'+escHtml(BANK_CFG.bankName||"MB Bank")+'</strong><br>'+escHtml(acc)+'<br>'+escHtml(BANK_CFG.owner||"")+'<br><span style="font-size:11px;">内容: '+escHtml(desc)+'</span></div></div>';
+}
+
+// ---- CHAT TAB ----
+function subscribeChat(){
+  if(_chatUnsubscribe)_chatUnsubscribe();
+  if(!fbDb||!CUR_USER)return;
+  var storeId=CUR_USER.uid;
+  _chatUnsubscribe=fbDb.collection("chats")
+    .where("type","==","btob")
+    .where("storeId","==",storeId)
+    .orderBy("createdAt","asc")
+    .limit(100)
+    .onSnapshot(function(snap){
+      CHATS=[];
+      snap.forEach(function(d){CHATS.push(Object.assign({id:d.id},d.data()));});
+      renderChat();
+    },function(e){console.error("[BtoB] chat subscribe error:",e);});
+}
+
+function renderChat(){
+  var el=document.getElementById("chat-msgs");
+  if(!CHATS.length){el.innerHTML='<p style="font-size:13px;color:#888;text-align:center;padding:24px 0;">'+escHtml(t("no_chat"))+'</p>';return;}
+  var html="";
+  CHATS.forEach(function(msg){
+    var isMine=msg.from==="store";
+    var rowClass=isMine?"mine":"theirs";
+    var time=msg.createdAt?formatTime(msg.createdAt.toDate?msg.createdAt.toDate():new Date(msg.createdAt)):"";
+    html+='<div class="msg-row '+rowClass+'">';
+    if(msg.imgUrl){
+      html+='<img class="msg-img" src="'+escHtml(msg.imgUrl)+'" alt="image" onclick="window.open(\''+escHtml(msg.imgUrl)+'\',\'_blank\')">';
+    }else{
+      html+='<div class="msg-bubble">'+escHtml(msg.text||"")+'</div>';
+    }
+    html+='<span class="msg-time">'+escHtml(time)+'</span></div>';
+  });
+  el.innerHTML=html;
+  scrollChatToBottom();
+}
+
+function sendChat(){
+  var el=document.getElementById("chat-text");
+  var text=(el.value||"").trim();
+  if(!text||!CUR_USER)return;
+  el.value="";
+  el.style.height="auto";
+  fbDb.collection("chats").add({
+    type:"btob",storeId:CUR_USER.uid,storeName:CUR_STORE?CUR_STORE.name||"":"",
+    from:"store",text:text,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  }).catch(function(e){showToast(t("err_network"));console.error(e);});
+}
+
+function pickChatImage(){
+  document.getElementById("chat-img-input").click();
+}
+
+function sendChatImage(input){
+  var file=input.files&&input.files[0];
+  if(!file||!CUR_USER)return;
+  showLoading();
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var dataUrl=e.target.result;
+    fbDb.collection("chats").add({
+      type:"btob",storeId:CUR_USER.uid,storeName:CUR_STORE?CUR_STORE.name||"":"",
+      from:"store",imgUrl:dataUrl,text:"",
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function(){hideLoading();})
+    .catch(function(err){hideLoading();showToast(t("err_network"));console.error(err);});
+  };
+  reader.readAsDataURL(file);
+  input.value="";
+}
+
+function scrollChatToBottom(){
+  var el=document.getElementById("chat-msgs");
+  if(el)el.scrollTop=el.scrollHeight;
+}
+
+function autoResizeChat(el){
+  el.style.height="auto";
+  el.style.height=Math.min(el.scrollHeight,100)+"px";
+}
+
+// ---- ACCOUNT TAB ----
+function saveAccount(){
+  if(!CUR_USER)return;
+  CUR_STORE.name=(document.getElementById("acc-name").value||"").trim();
+  CUR_STORE.contact=(document.getElementById("acc-contact").value||"").trim();
+  CUR_STORE.phone=(document.getElementById("acc-phone").value||"").trim();
+  CUR_STORE.address=(document.getElementById("acc-addr").value||"").trim();
+  showLoading();
+  fbDb.collection("btob_stores").doc(CUR_USER.uid).set(CUR_STORE,{merge:true})
+  .then(function(){
+    hideLoading();showToast(t("acc_saved"));
+    document.getElementById("header-store").textContent=CUR_STORE.name||CUR_USER.email||"";
+    document.getElementById("home-storename").textContent=CUR_STORE.name||"";
+  })
+  .catch(function(e){hideLoading();showToast(t("err_network"));console.error(e);});
+}
+
+function changePwd(){
+  var p1=(document.getElementById("new-pwd").value||"").trim();
+  var p2=(document.getElementById("new-pwd2").value||"").trim();
+  if(p1!==p2){showToast(t("err_pwd_mismatch"));return;}
+  if(p1.length<6){showToast(t("err_pwd_short"));return;}
+  showLoading();
+  CUR_USER.updatePassword(p1)
+  .then(function(){hideLoading();showToast(t("pwd_changed"));document.getElementById("new-pwd").value="";document.getElementById("new-pwd2").value="";})
+  .catch(function(e){hideLoading();showToast(t("err_login"));console.error(e);});
+}
+
+// ---- HELPERS ----
+function findProduct(id){
+  var sid=String(id);
+  for(var i=0;i<PRODUCTS_BTOB.length;i++){
+    if(String(PRODUCTS_BTOB[i].id)===sid||PRODUCTS_BTOB[i].ja===sid)return PRODUCTS_BTOB[i];
+  }
+  return null;
+}
+
+function escHtml(s){
+  return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+function formatPrice(n){
+  return Number(n||0).toLocaleString()+"₫";
+}
+
+function formatDate(d){
+  if(!d)return"";
+  var dt=d instanceof Date?d:new Date(d);
+  return dt.getFullYear()+"/"+(dt.getMonth()+1)+"/"+(dt.getDate());
+}
+
+function formatTime(d){
+  if(!d)return"";
+  var dt=d instanceof Date?d:new Date(d);
+  return (dt.getMonth()+1)+"/"+(dt.getDate())+" "+(dt.getHours())+":"+(String(dt.getMinutes()).padStart(2,"0"));
+}
+
+function showLoading(){document.getElementById("loading-overlay").classList.add("show");}
+function hideLoading(){document.getElementById("loading-overlay").classList.remove("show");}
+
+var _toastTimer=null;
+function showToast(msg){
+  var el=document.getElementById("toast");
+  el.textContent=msg;
+  el.classList.add("show");
+  if(_toastTimer)clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(function(){el.classList.remove("show");},3000);
+}
+
+// ---- KEYBOARD ENTER ----
+document.addEventListener("keydown",function(e){
+  if(e.key==="Enter"&&document.activeElement){
+    var id=document.activeElement.id;
+    if(id==="login-email"||id==="login-pwd")doLogin();
+    if(id==="reg-pwd")doRegister();
+  }
+});
+
+// ---- INIT ----
+window.addEventListener("DOMContentLoaded",function(){
+  var saved=localStorage.getItem("nny_btob_lang");
+  if(saved&&T[saved]){CUR_LANG=saved;document.getElementById("lang-select").value=saved;}
+  document.getElementById("lang-select").addEventListener("change",function(){
+    localStorage.setItem("nny_btob_lang",this.value);
+  });
+  applyTranslations();
+  initFirebase();
+});
+</script>
+</body>
+</html>
