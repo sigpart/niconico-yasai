@@ -293,8 +293,9 @@
 </div>
 </div>
 <div id="adm-tab-bar" style="display:flex;border-top:1px solid rgba(255,255,255,.15);width:100%;">
-<button id="adm-tab-btn-main" onclick="switchAdminTab('main')" style="flex:1;padding:10px 8px;font-size:13px;font-weight:800;border:none;border-bottom:3px solid #fff;cursor:pointer;background:rgba(255,255,255,.18);color:#fff;border-radius:0;">📋 日常業務</button>
-<button id="adm-tab-btn-settings" onclick="switchAdminTab('settings')" style="flex:1;padding:10px 8px;font-size:13px;font-weight:800;border:none;border-bottom:3px solid transparent;cursor:pointer;background:transparent;color:rgba(255,255,255,.65);border-radius:0;">⚙️ 設定</button>
+<button id="adm-tab-btn-main" onclick="switchAdminTab('main')" style="flex:1;padding:10px 8px;font-size:12px;font-weight:800;border:none;border-bottom:3px solid #fff;cursor:pointer;background:rgba(255,255,255,.18);color:#fff;border-radius:0;">📋 日常業務</button>
+<button id="adm-tab-btn-btob" onclick="switchAdminTab('btob')" style="flex:1;padding:10px 8px;font-size:12px;font-weight:800;border:none;border-bottom:3px solid transparent;cursor:pointer;background:transparent;color:rgba(255,255,255,.65);border-radius:0;">🏪 BtoB</button>
+<button id="adm-tab-btn-settings" onclick="switchAdminTab('settings')" style="flex:1;padding:10px 8px;font-size:12px;font-weight:800;border:none;border-bottom:3px solid transparent;cursor:pointer;background:transparent;color:rgba(255,255,255,.65);border-radius:0;">⚙️ 設定</button>
 </div>
 </div>
 <div class="admin-body">
@@ -419,6 +420,36 @@
 </div>
  
 </div><!-- /adm-tab-main -->
+
+<!-- BtoB TAB -->
+<div id="adm-tab-btob" style="display:none;">
+<div class="admin-section">
+<div class="admin-sec-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+  🏪 <span id="btob-orders-ttl">BtoB サブスク注文一覧</span>
+  <button onclick="loadBtobData()" style="font-size:12px;padding:4px 10px;border:1.5px solid var(--g1);border-radius:6px;background:#fff;color:var(--g1);cursor:pointer;font-weight:700;">🔄 更新</button>
+</div>
+<div id="btob-orders-list" style="font-size:13px;color:var(--muted);padding:12px 0;">読み込み中...</div>
+</div>
+<div class="admin-section">
+<div class="admin-sec-title">💬 <span id="btob-chat-ttl">飲食店チャット受信トレイ</span></div>
+<div id="btob-chat-list" style="font-size:13px;color:var(--muted);padding:12px 0;">読み込み中...</div>
+</div>
+<div class="admin-section">
+<div class="admin-sec-title">💴 <span id="btob-invoice-ttl">BtoB 請求書発行</span></div>
+<div style="background:#f9fafb;border-radius:8px;padding:12px 14px;margin-bottom:10px;font-size:13px;">
+  <strong>請求書を新規発行する</strong>
+  <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+    <div><label style="font-size:12px;font-weight:700;color:#555;">店舗ID（storeId）</label><input id="inv-storeid" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:14px;margin-top:4px;" placeholder="FirebaseユーザーUID"></div>
+    <div><label style="font-size:12px;font-weight:700;color:#555;">対象月</label><input id="inv-month" type="month" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:14px;margin-top:4px;"></div>
+    <div><label style="font-size:12px;font-weight:700;color:#555;">金額（₫）</label><input id="inv-amount" type="number" step="1000" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:14px;margin-top:4px;" placeholder="例: 500000"></div>
+    <div><label style="font-size:12px;font-weight:700;color:#555;">備考（商品内訳など）</label><textarea id="inv-note" rows="2" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:14px;margin-top:4px;"></textarea></div>
+    <button onclick="createBtobInvoice()" style="background:var(--g1);color:#fff;border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;">💴 請求書を発行する</button>
+  </div>
+</div>
+<div id="btob-invoices-list" style="font-size:13px;color:var(--muted);"></div>
+</div>
+</div><!-- /adm-tab-btob -->
+
 <div id="adm-tab-settings" style="display:none;">
 <div class="admin-section">
 <div class="admin-sec-title">💳 <span id="adm-pay-ttl">Thanh toán — Cài đặt QR</span></div>
@@ -670,18 +701,132 @@ giữa người sản xuất và người tiêu dùng</textarea></div>
 <script src="../main.js?v=219"></script>
 <script>
 function switchAdminTab(tab){
-  // インラインチャット表示中はadmin-bodyを復元してからタブ切り替え
   if(document.getElementById('adm-inline-chat')&&typeof restoreAdminBody==='function'){restoreAdminBody();}
-  var isMain=tab==='main';
-  var tm=document.getElementById('adm-tab-main');
-  var ts=document.getElementById('adm-tab-settings');
-  var bm=document.getElementById('adm-tab-btn-main');
-  var bs=document.getElementById('adm-tab-btn-settings');
-  if(tm)tm.style.display=isMain?'block':'none';
-  if(ts)ts.style.display=isMain?'none':'block';
-  if(bm){bm.style.background=isMain?'rgba(255,255,255,.18)':'transparent';bm.style.color=isMain?'#fff':'rgba(255,255,255,.65)';bm.style.borderBottom=isMain?'3px solid #fff':'3px solid transparent';}
-  if(bs){bs.style.background=isMain?'transparent':'rgba(255,255,255,.18)';bs.style.color=isMain?'rgba(255,255,255,.65)':'#fff';bs.style.borderBottom=isMain?'3px solid transparent':'3px solid #fff';}
-  if(isMain){var el=document.getElementById('admin-screen');if(el)el.scrollTop=0;}
+  var tabs=['main','btob','settings'];
+  tabs.forEach(function(t){
+    var el=document.getElementById('adm-tab-'+t);
+    var btn=document.getElementById('adm-tab-btn-'+t);
+    var active=(t===tab);
+    if(el)el.style.display=active?'block':'none';
+    if(btn){btn.style.background=active?'rgba(255,255,255,.18)':'transparent';btn.style.color=active?'#fff':'rgba(255,255,255,.65)';btn.style.borderBottom=active?'3px solid #fff':'3px solid transparent';}
+  });
+  if(tab==='main'){var el=document.getElementById('admin-screen');if(el)el.scrollTop=0;}
+  if(tab==='btob')loadBtobData();
+}
+
+function loadBtobData(){
+  if(typeof fbDb==='undefined'||!fbDb)return;
+  // BtoB サブスク一覧ロード
+  fbDb.collection('btob_subscriptions').get().then(function(snap){
+    var rows=[];
+    snap.forEach(function(d){rows.push(Object.assign({id:d.id},d.data()));});
+    var el=document.getElementById('btob-orders-list');
+    if(!el)return;
+    if(!rows.length){el.innerHTML='<p style="color:#888;padding:8px 0;">BtoBサブスクはまだ登録されていません</p>';return;}
+    var html='<table style="width:100%;border-collapse:collapse;font-size:13px;">'
+      +'<tr style="background:#f0f4f8;"><th style="padding:8px;text-align:left;">店舗ID</th><th style="padding:8px;">品目数</th><th style="padding:8px;">スキップ</th></tr>';
+    rows.forEach(function(r){
+      var items=(r.items||[]).length;
+      var skip=r.skip_next?'<span style="color:#e53e3e;">スキップ</span>':'<span style="color:#1a6b2a;">通常</span>';
+      html+='<tr style="border-bottom:1px solid #eee;"><td style="padding:8px;font-size:11px;word-break:break-all;">'+esc(r.id)+'</td><td style="padding:8px;text-align:center;">'+items+'</td><td style="padding:8px;text-align:center;">'+skip+'</td></tr>';
+    });
+    html+='</table>';
+    el.innerHTML=html;
+  }).catch(function(){document.getElementById('btob-orders-list').innerHTML='<p style="color:#e53e3e;">読み込みエラー</p>';});
+  // BtoB チャット受信トレイ
+  fbDb.collection('chats').where('type','==','btob').orderBy('createdAt','desc').limit(50).get().then(function(snap){
+    var msgs=[];
+    snap.forEach(function(d){msgs.push(Object.assign({id:d.id},d.data()));});
+    var el=document.getElementById('btob-chat-list');
+    if(!el)return;
+    if(!msgs.length){el.innerHTML='<p style="color:#888;padding:8px 0;">チャットメッセージはまだありません</p>';return;}
+    var html='';
+    msgs.forEach(function(m){
+      var from=m.from==='store'?'🏪 '+esc(m.storeName||m.storeId||'店舗'):'👨‍🌾 農家';
+      var time=m.createdAt?(function(){var d=m.createdAt.toDate?m.createdAt.toDate():new Date(m.createdAt);return (d.getMonth()+1)+'/'+(d.getDate())+' '+(d.getHours())+':'+(String(d.getMinutes()).padStart(2,'0'));})():'';
+      html+='<div style="padding:10px 0;border-bottom:1px solid #f0f0f0;">'
+        +'<div style="display:flex;justify-content:space-between;margin-bottom:4px;">'
+        +'<span style="font-size:12px;font-weight:700;color:#1a4b8a;">'+from+'</span>'
+        +'<span style="font-size:11px;color:#aaa;">'+esc(time)+'</span></div>';
+      if(m.imgUrl){html+='<img src="'+esc(m.imgUrl)+'" style="max-width:150px;border-radius:6px;" alt="image">';}
+      else{html+='<div style="font-size:13px;color:#333;">'+esc(m.text||'')+'</div>';}
+      // 返信ボタン
+      html+='<button onclick="btobReply(\''+esc(m.storeId||'')+'\',\''+esc(m.storeName||'')+'\',this)" style="font-size:11px;padding:4px 10px;background:#e8f4ee;color:#1a6b2a;border:1px solid #a5d6a7;border-radius:6px;cursor:pointer;margin-top:6px;">返信</button>';
+      html+='<div id="btob-reply-'+esc(m.storeId||m.id)+'" style="display:none;margin-top:8px;"></div>';
+      html+='</div>';
+    });
+    el.innerHTML=html;
+  }).catch(function(){document.getElementById('btob-chat-list').innerHTML='<p style="color:#e53e3e;">読み込みエラー</p>';});
+  // BtoB 請求書一覧
+  fbDb.collection('btob_invoices').orderBy('createdAt','desc').limit(30).get().then(function(snap){
+    var invs=[];
+    snap.forEach(function(d){invs.push(Object.assign({id:d.id},d.data()));});
+    var el=document.getElementById('btob-invoices-list');
+    if(!el)return;
+    if(!invs.length){el.innerHTML='<p style="color:#888;font-size:13px;padding:8px 0;">発行済み請求書はありません</p>';return;}
+    var html='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
+      +'<tr style="background:#f0f4f8;"><th style="padding:8px;text-align:left;">月</th><th style="padding:8px;">金額</th><th style="padding:8px;">ステータス</th><th style="padding:8px;">操作</th></tr>';
+    invs.forEach(function(inv){
+      var statusBadge=inv.status==='paid'?'<span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">支払済</span>':'<span style="background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">未払い</span>';
+      html+='<tr style="border-bottom:1px solid #eee;">'
+        +'<td style="padding:8px;">'+esc(inv.month||'')+'</td>'
+        +'<td style="padding:8px;font-weight:700;color:#1a4b8a;">'+Number(inv.amount||0).toLocaleString()+'₫</td>'
+        +'<td style="padding:8px;">'+statusBadge+'</td>'
+        +'<td style="padding:8px;">'+(inv.status==='unpaid'?'<button onclick="markBtobPaid(\''+esc(inv.id)+'\')" style="font-size:11px;padding:4px 8px;background:#1a6b2a;color:#fff;border:none;border-radius:6px;cursor:pointer;">支払確認</button>':'')+'</td>'
+        +'</tr>';
+    });
+    html+='</table>';
+    el.innerHTML=html;
+  }).catch(function(){});
+}
+
+function btobReply(storeId,storeName,btn){
+  var wrap=document.getElementById('btob-reply-'+storeId);
+  if(!wrap)return;
+  if(wrap.style.display!=='none'){wrap.style.display='none';return;}
+  wrap.style.display='block';
+  wrap.innerHTML='<div style="display:flex;gap:6px;"><textarea id="btob-reply-text-'+esc(storeId)+'" rows="2" style="flex:1;border:1.5px solid #ddd;border-radius:6px;padding:6px;font-size:13px;" placeholder="返信メッセージ…"></textarea>'
+    +'<button onclick="sendBtobReply(\''+esc(storeId)+'\',\''+esc(storeName)+'\')" style="padding:6px 12px;background:#1a6b2a;color:#fff;border:none;border-radius:6px;font-size:13px;cursor:pointer;">送信</button></div>';
+}
+
+function sendBtobReply(storeId,storeName){
+  if(!fbDb||!storeId)return;
+  var el=document.getElementById('btob-reply-text-'+storeId);
+  var text=(el&&el.value||'').trim();
+  if(!text)return;
+  fbDb.collection('chats').add({
+    type:'btob',storeId:storeId,storeName:storeName,
+    from:'farm',text:text,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){if(typeof showToast==='function')showToast('返信を送信しました');loadBtobData();})
+  .catch(function(){if(typeof showToast==='function')showToast('送信失敗');});
+}
+
+function createBtobInvoice(){
+  if(!fbDb)return;
+  var storeId=(document.getElementById('inv-storeid').value||'').trim();
+  var month=(document.getElementById('inv-month').value||'').trim();
+  var amount=parseInt(document.getElementById('inv-amount').value||0);
+  var note=(document.getElementById('inv-note').value||'').trim();
+  if(!storeId||!month||!amount){alert('店舗ID・月・金額は必須です');return;}
+  fbDb.collection('btob_invoices').add({
+    storeId:storeId,month:month,amount:amount,note:note,
+    status:'unpaid',
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    if(typeof showToast==='function')showToast('請求書を発行しました');
+    document.getElementById('inv-storeid').value='';
+    document.getElementById('inv-amount').value='';
+    document.getElementById('inv-note').value='';
+    loadBtobData();
+  }).catch(function(){alert('発行に失敗しました');});
+}
+
+function markBtobPaid(invoiceId){
+  if(!fbDb)return;
+  fbDb.collection('btob_invoices').doc(invoiceId).update({status:'paid',paidAt:firebase.firestore.FieldValue.serverTimestamp()})
+  .then(function(){if(typeof showToast==='function')showToast('支払済に更新しました');loadBtobData();})
+  .catch(function(){alert('更新失敗');});
 }
 document.addEventListener('DOMContentLoaded',function(){
   switchAdminTab('main');

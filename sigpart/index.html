@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>SigPArt 管理画面 - niconico便</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-app-compat.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-auth-compat.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-firestore-compat.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans JP',sans-serif;background:#f0f4f0;min-height:100vh;color:#1a2b1c}
+.topbar{background:#1a2b1c;color:#fff;padding:0 24px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.topbar-title{font-size:16px;font-weight:800;display:flex;align-items:center;gap:10px}
+.topbar-right{display:flex;align-items:center;gap:10px}
+#logout-btn{background:rgba(255,255,255,.15);color:#fff;border:1.5px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.body{max-width:1100px;margin:0 auto;padding:28px 20px 80px}
+.section{background:#fff;border:1px solid #c4dcc8;border-radius:12px;padding:22px;margin-bottom:24px;box-shadow:0 2px 12px rgba(26,107,42,.06)}
+.sec-title{font-size:17px;font-weight:800;color:#1a6b2a;margin-bottom:18px;padding-bottom:10px;border-bottom:2px solid #e6f4e8;display:flex;align-items:center;gap:8px}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:#e6f4e8;border:1px solid #c4dcc8;border-radius:10px;padding:16px;text-align:center}
+.kpi-val{font-size:22px;font-weight:900;color:#1a6b2a}
+.kpi-lbl{font-size:10px;color:#5a7060;margin-top:4px}
+.kpi.fee{background:#fff8e1;border-color:#f0c040}
+.kpi.fee .kpi-val{color:#c9960a}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#1a6b2a;color:#fff;padding:9px 10px;text-align:left;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+td{padding:9px 10px;border-bottom:1px solid #e6f4e8;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8fcf8}
+.badge{display:inline-block;font-size:9px;font-weight:800;padding:2px 8px;border-radius:3px;text-transform:uppercase}
+.badge-btob{background:#dbeafe;color:#1e40af}
+.badge-btoc{background:#e6f4e8;color:#1a6b2a}
+.field-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+.fld{margin-bottom:4px}
+.lbl{font-size:10px;font-weight:800;color:#1a6b2a;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;display:block}
+input[type=text],input[type=email],input[type=password],input[type=number],select,textarea{width:100%;border:1.5px solid #c4dcc8;border-radius:6px;padding:9px 12px;font-size:13px;font-family:inherit;outline:none;background:#f7f5f0;transition:border .18s}
+input:focus,select:focus,textarea:focus{border-color:#2b8a3e;background:#fff}
+.btn{border:none;cursor:pointer;border-radius:6px;padding:10px 20px;font-size:13px;font-weight:800;font-family:inherit;transition:all .18s}
+.btn-primary{background:#1a6b2a;color:#fff}
+.btn-primary:hover{background:#2b8a3e}
+.btn-danger{background:#c0392b;color:#fff}
+.btn-danger:hover{background:#e53e3e}
+.btn-outline{background:#fff;color:#1a6b2a;border:2px solid #1a6b2a}
+.btn-outline:hover{background:#e6f4e8}
+.btn-gold{background:#c9960a;color:#fff}
+.btn-gold:hover{background:#a87a08}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(10px);background:#1a2b1c;color:#fff;padding:10px 22px;border-radius:8px;font-size:12px;font-weight:700;opacity:0;transition:all .3s;z-index:9999;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#login-screen{position:fixed;inset:0;background:rgba(5,20,8,.92);display:flex;align-items:center;justify-content:center;z-index:9999;backdrop-filter:blur(8px)}
+.login-box{background:#fff;border-radius:16px;padding:36px 32px;max-width:360px;width:90%;text-align:center}
+.login-title{font-size:20px;font-weight:800;color:#1a6b2a;margin-bottom:4px}
+.login-sub{font-size:12px;color:#5a7060;margin-bottom:24px}
+.login-box input{margin-bottom:10px}
+.period-tabs{display:flex;gap:6px;margin-bottom:16px}
+.ptab{border:1.5px solid #c4dcc8;background:#f7f5f0;border-radius:6px;padding:5px 14px;font-size:11px;cursor:pointer;font-family:inherit;font-weight:700;color:#5a7060;transition:all .18s}
+.ptab.on{background:#1a6b2a;color:#fff;border-color:#1a6b2a}
+.email-preview{background:#f0f8f0;border:1.5px solid #c4dcc8;border-radius:8px;padding:16px;margin-top:14px;font-size:12px;line-height:1.9;white-space:pre-wrap;color:#1a2b1c;max-height:360px;overflow-y:auto}
+.qr-preview-wrap{text-align:center;margin-top:12px}
+.qr-preview-wrap img{max-width:160px;border-radius:8px;border:1px solid #c4dcc8}
+#invoice-txns{font-size:12px}
+.fee-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e6f4e8}
+.fee-row:last-child{border-bottom:none}
+.fee-total{font-size:15px;font-weight:800;color:#c9960a;border-top:2px solid #e6f4e8;padding-top:8px;margin-top:4px;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-title">🔐 SigPArt 管理</div>
+    <div class="login-sub">niconico便 システム管理者専用</div>
+    <input type="email" id="lg-email" placeholder="メールアドレス">
+    <input type="password" id="lg-pwd" placeholder="パスワード">
+    <button class="btn btn-primary" style="width:100%;margin-top:6px" onclick="doLogin()">ログイン</button>
+    <div id="lg-err" style="color:#c0392b;font-size:11px;margin-top:8px;display:none"></div>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="topbar-title">🏢 SigPArt 管理画面 <span style="font-size:11px;font-weight:400;opacity:.6">niconico便</span></div>
+  <div class="topbar-right">
+    <span id="admin-email-disp" style="font-size:11px;opacity:.7"></span>
+    <button id="logout-btn" onclick="doLogout()">ログアウト</button>
+  </div>
+</div>
+
+<div class="body">
+
+  <!-- KPI ダッシュボード -->
+  <div class="section">
+    <div class="sec-title">📊 GMV ダッシュボード</div>
+    <div class="period-tabs">
+      <button class="ptab on" onclick="setPeriod('month',this)">今月</button>
+      <button class="ptab" onclick="setPeriod('prev',this)">先月</button>
+      <button class="ptab" onclick="setPeriod('all',this)">全期間</button>
+    </div>
+    <div class="kpi-row" id="kpi-row">
+      <div class="kpi"><div class="kpi-val" id="kpi-btoc-gmv">―</div><div class="kpi-lbl">BtoC 売上</div></div>
+      <div class="kpi"><div class="kpi-val" id="kpi-btob-gmv">―</div><div class="kpi-lbl">BtoB 売上</div></div>
+      <div class="kpi fee"><div class="kpi-val" id="kpi-btoc-fee">―</div><div class="kpi-lbl">BtoC 手数料 (13%)</div></div>
+      <div class="kpi fee"><div class="kpi-val" id="kpi-btob-fee">―</div><div class="kpi-lbl">BtoB 手数料 (5%)</div></div>
+      <div class="kpi fee" style="background:#fdecea;border-color:#c0392b"><div class="kpi-val" style="color:#c0392b" id="kpi-total-fee">―</div><div class="kpi-lbl">手数料合計</div></div>
+    </div>
+    <button class="btn btn-outline" onclick="loadDashboard()">🔄 更新</button>
+  </div>
+
+  <!-- 取引一覧 -->
+  <div class="section">
+    <div class="sec-title">🧾 取引一覧</div>
+    <div id="txn-table-wrap">
+      <div style="color:#9ab0a0;text-align:center;padding:20px">読み込み中...</div>
+    </div>
+  </div>
+
+  <!-- 農家への月次請求書メール送信 -->
+  <div class="section">
+    <div class="sec-title">📩 農家への月次請求書送信</div>
+    <div class="field-row">
+      <div class="fld">
+        <label class="lbl">請求対象月 (YYYY-MM)</label>
+        <input type="text" id="inv-month" placeholder="例: 2025-01">
+      </div>
+      <div class="fld">
+        <label class="lbl">農家メールアドレス</label>
+        <input type="email" id="farm-email" placeholder="farm@example.com">
+      </div>
+      <div class="fld">
+        <label class="lbl">農家名 (ベトナム語)</label>
+        <input type="text" id="farm-name" placeholder="Nguyen Van A">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="previewInvoice()" style="margin-right:8px">📋 プレビュー作成</button>
+    <div id="invoice-preview-wrap" style="display:none">
+      <div id="invoice-txns" style="margin-top:16px"></div>
+      <div class="email-preview" id="email-preview-txt"></div>
+      <div class="qr-preview-wrap">
+        <div style="font-size:11px;color:#5a7060;margin-bottom:6px">VietQR（手数料合計）</div>
+        <img id="qr-preview-img" src="" alt="QR">
+        <div style="font-size:10px;color:#9ab0a0;margin-top:4px" id="qr-url-label"></div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-gold" onclick="sendInvoiceEmail()">📧 メール送信</button>
+        <button class="btn btn-outline" onclick="document.getElementById('invoice-preview-wrap').style.display='none'">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SigPArt 銀行口座設定 -->
+  <div class="section">
+    <div class="sec-title">🏦 SigPArt 銀行口座（手数料受取口座）</div>
+    <div class="field-row">
+      <div class="fld">
+        <label class="lbl">銀行コード (Mã ngân hàng)</label>
+        <input type="text" id="sp-bank-code" placeholder="970422 (MB Bank)">
+      </div>
+      <div class="fld">
+        <label class="lbl">口座番号 (Số tài khoản)</label>
+        <input type="text" id="sp-bank-acct" placeholder="口座番号">
+      </div>
+      <div class="fld">
+        <label class="lbl">口座名義 (Chủ tài khoản)</label>
+        <input type="text" id="sp-bank-owner" placeholder="SIGPART CO LTD">
+      </div>
+      <div class="fld">
+        <label class="lbl">銀行名</label>
+        <input type="text" id="sp-bank-name" placeholder="MB Bank">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="saveSigpartBank()">保存</button>
+      <button class="btn btn-outline" onclick="testQr()">QRプレビュー</button>
+    </div>
+    <div class="qr-preview-wrap" id="sp-qr-wrap" style="display:none">
+      <img id="sp-qr-img" src="" alt="QR">
+    </div>
+  </div>
+
+  <!-- EmailJS 設定 -->
+  <div class="section">
+    <div class="sec-title">⚙️ EmailJS 設定</div>
+    <div class="field-row">
+      <div class="fld">
+        <label class="lbl">Service ID</label>
+        <input type="text" id="ejs-service" placeholder="service_xxxxxxx">
+      </div>
+      <div class="fld">
+        <label class="lbl">Template ID</label>
+        <input type="text" id="ejs-template" placeholder="template_xxxxxxx">
+      </div>
+      <div class="fld">
+        <label class="lbl">Public Key</label>
+        <input type="text" id="ejs-pubkey" placeholder="xxxxxxxxxxxxxxxxxxxx">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveEmailjsConfig()">保存</button>
+    <div id="ejs-status" style="font-size:11px;margin-top:8px;display:none"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var FB_CFG={apiKey:"AIzaSyCE15q3KAPiXCUrzEmsVEL92HtE95eOBUk",authDomain:"nico-nico-yasai-hanoi-order.firebaseapp.com",projectId:"nico-nico-yasai-hanoi-order",storageBucket:"nico-nico-yasai-hanoi-order.firebasestorage.app",messagingSenderId:"733369514912",appId:"1:733369514912:web:cfd55f2632e32c1fba82c5"};
+
+var fbApp, fbDb, fbAuth;
+var gPeriod='month';
+var gTxns=[];
+var gSpBank={code:'',account:'',owner:'',bankName:''};
+var gEjsCfg={service:'',template:'',pubkey:''};
+
+function initFb(){
+  if(firebase.apps.length){fbApp=firebase.apps[0];}
+  else{fbApp=firebase.initializeApp(FB_CFG);}
+  fbDb=firebase.firestore(fbApp);
+  fbAuth=firebase.auth(fbApp);
+  fbAuth.onAuthStateChanged(function(u){
+    if(u&&u.email){
+      document.getElementById('login-screen').style.display='none';
+      document.getElementById('admin-email-disp').textContent=u.email;
+      loadConfig();
+      loadDashboard();
+    } else {
+      document.getElementById('login-screen').style.display='flex';
+    }
+  });
+}
+
+function doLogin(){
+  var em=document.getElementById('lg-email').value.trim();
+  var pw=document.getElementById('lg-pwd').value;
+  document.getElementById('lg-err').style.display='none';
+  fbAuth.signInWithEmailAndPassword(em,pw).catch(function(e){
+    document.getElementById('lg-err').textContent='ログイン失敗: '+e.message;
+    document.getElementById('lg-err').style.display='block';
+  });
+}
+
+function doLogout(){fbAuth.signOut();}
+
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show');},2600);
+}
+
+function esc(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function fmt(n){return Number(n||0).toLocaleString()+'₫';}
+
+function loadConfig(){
+  fbDb.collection('pub_config').doc('admin_settings').get().then(function(d){
+    if(!d.exists)return;
+    var data=d.data();
+    if(data.sigpart_bank){
+      gSpBank=data.sigpart_bank;
+      document.getElementById('sp-bank-code').value=gSpBank.code||'';
+      document.getElementById('sp-bank-acct').value=gSpBank.account||'';
+      document.getElementById('sp-bank-owner').value=gSpBank.owner||'';
+      document.getElementById('sp-bank-name').value=gSpBank.bankName||'';
+    }
+    if(data.emailjs){
+      gEjsCfg=data.emailjs;
+      document.getElementById('ejs-service').value=gEjsCfg.service||'';
+      document.getElementById('ejs-template').value=gEjsCfg.template||'';
+      document.getElementById('ejs-pubkey').value=gEjsCfg.pubkey||'';
+    }
+    if(data.farm_email)document.getElementById('farm-email').value=data.farm_email;
+    if(data.farm_name)document.getElementById('farm-name').value=data.farm_name;
+  });
+}
+
+function saveSigpartBank(){
+  var bank={
+    code:document.getElementById('sp-bank-code').value.trim(),
+    account:document.getElementById('sp-bank-acct').value.trim(),
+    owner:document.getElementById('sp-bank-owner').value.trim(),
+    bankName:document.getElementById('sp-bank-name').value.trim()
+  };
+  gSpBank=bank;
+  fbDb.collection('pub_config').doc('admin_settings').set({sigpart_bank:bank},{merge:true})
+  .then(function(){showToast('銀行口座を保存しました');})
+  .catch(function(){showToast('保存失敗');});
+}
+
+function saveEmailjsConfig(){
+  var cfg={
+    service:document.getElementById('ejs-service').value.trim(),
+    template:document.getElementById('ejs-template').value.trim(),
+    pubkey:document.getElementById('ejs-pubkey').value.trim()
+  };
+  gEjsCfg=cfg;
+  fbDb.collection('pub_config').doc('admin_settings').set({emailjs:cfg},{merge:true})
+  .then(function(){showToast('EmailJS設定を保存しました');})
+  .catch(function(){showToast('保存失敗');});
+}
+
+function testQr(){
+  var bank=gSpBank;
+  if(!bank.code||!bank.account){showToast('銀行コードと口座番号を入力してください');return;}
+  var url='https://img.vietqr.io/image/'+bank.code+'-'+bank.account+'-compact2.jpg?amount=10000&addInfo=TEST&accountName='+encodeURIComponent(bank.owner||'');
+  document.getElementById('sp-qr-img').src=url;
+  document.getElementById('sp-qr-wrap').style.display='block';
+}
+
+function setPeriod(p,btn){
+  gPeriod=p;
+  document.querySelectorAll('.ptab').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on');
+  loadDashboard();
+}
+
+function getDateRange(){
+  var now=new Date();
+  var y=now.getFullYear(),m=now.getMonth();
+  if(gPeriod==='month'){
+    return {from:new Date(y,m,1),to:new Date(y,m+1,0,23,59,59)};
+  } else if(gPeriod==='prev'){
+    return {from:new Date(y,m-1,1),to:new Date(y,m,0,23,59,59)};
+  }
+  return null;
+}
+
+function loadDashboard(){
+  gTxns=[];
+  var range=getDateRange();
+
+  function applyRange(q){
+    if(!range)return q;
+    return q.where('createdAt','>=',firebase.firestore.Timestamp.fromDate(range.from))
+            .where('createdAt','<=',firebase.firestore.Timestamp.fromDate(range.to));
+  }
+
+  var p1=applyRange(fbDb.collection('orders')).get();
+  var p2=applyRange(fbDb.collection('btob_orders')).get();
+
+  Promise.all([p1,p2]).then(function(results){
+    var btocGmv=0,btobGmv=0;
+    var rows=[];
+
+    results[0].forEach(function(d){
+      var o=d.data();
+      var amt=Number(o.total||o.totalVnd||0);
+      btocGmv+=amt;
+      rows.push({id:d.id,type:'btoc',date:o.createdAt,name:o.customerName||o.name||'―',amount:amt,status:o.status||'new'});
+    });
+    results[1].forEach(function(d){
+      var o=d.data();
+      var amt=Number(o.total||o.totalVnd||0);
+      btobGmv+=amt;
+      rows.push({id:d.id,type:'btob',date:o.createdAt,name:o.storeId||'―',amount:amt,status:o.status||'new'});
+    });
+
+    gTxns=rows;
+    var btocFee=Math.round(btocGmv*0.13);
+    var btobFee=Math.round(btobGmv*0.05);
+    var totalFee=btocFee+btobFee;
+
+    document.getElementById('kpi-btoc-gmv').textContent=fmt(btocGmv);
+    document.getElementById('kpi-btob-gmv').textContent=fmt(btobGmv);
+    document.getElementById('kpi-btoc-fee').textContent=fmt(btocFee);
+    document.getElementById('kpi-btob-fee').textContent=fmt(btobFee);
+    document.getElementById('kpi-total-fee').textContent=fmt(totalFee);
+
+    renderTxnTable(rows);
+  }).catch(function(e){
+    console.error(e);
+    document.getElementById('txn-table-wrap').innerHTML='<div style="color:#c0392b;padding:20px">読み込みエラー: '+esc(e.message)+'</div>';
+  });
+}
+
+function renderTxnTable(rows){
+  if(!rows.length){
+    document.getElementById('txn-table-wrap').innerHTML='<div style="color:#9ab0a0;text-align:center;padding:20px">取引データがありません</div>';
+    return;
+  }
+  rows.sort(function(a,b){
+    var ta=a.date&&a.date.toDate?a.date.toDate().getTime():0;
+    var tb=b.date&&b.date.toDate?b.date.toDate().getTime():0;
+    return tb-ta;
+  });
+  var html='<div style="overflow-x:auto"><table><thead><tr>'
+    +'<th>日時</th><th>種別</th><th>ID</th><th>顧客/店舗</th><th style="text-align:right">金額</th><th style="text-align:right">手数料</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    var dt=r.date&&r.date.toDate?r.date.toDate():'';
+    var dtStr=dt?(dt.getFullYear()+'/'+(dt.getMonth()+1)+'/'+dt.getDate()+' '+dt.getHours()+':'+(String(dt.getMinutes()).padStart(2,'0'))):'';
+    var fee=r.type==='btoc'?Math.round(r.amount*0.13):Math.round(r.amount*0.05);
+    var badge=r.type==='btob'?'<span class="badge badge-btob">BtoB</span>':'<span class="badge badge-btoc">BtoC</span>';
+    html+='<tr>'
+      +'<td style="font-size:11px;white-space:nowrap">'+esc(dtStr)+'</td>'
+      +'<td>'+badge+'</td>'
+      +'<td style="font-size:10px;color:#9ab0a0;max-width:80px;overflow:hidden;text-overflow:ellipsis">'+esc(r.id.slice(0,12))+'…</td>'
+      +'<td>'+esc(r.name)+'</td>'
+      +'<td style="text-align:right;font-weight:800;color:#1a6b2a">'+fmt(r.amount)+'</td>'
+      +'<td style="text-align:right;font-weight:800;color:#c9960a">'+fmt(fee)+'</td>'
+      +'</tr>';
+  });
+  html+='</tbody></table></div>';
+  document.getElementById('txn-table-wrap').innerHTML=html;
+}
+
+function getMonthTxns(monthStr){
+  if(!monthStr||!monthStr.match(/^\d{4}-\d{2}$/))return [];
+  var parts=monthStr.split('-');
+  var y=parseInt(parts[0]),m=parseInt(parts[1])-1;
+  var from=new Date(y,m,1);
+  var to=new Date(y,m+1,0,23,59,59);
+  return gTxns.filter(function(r){
+    if(!r.date||!r.date.toDate)return false;
+    var d=r.date.toDate();
+    return d>=from&&d<=to;
+  });
+}
+
+function previewInvoice(){
+  var month=document.getElementById('inv-month').value.trim();
+  var farmName=document.getElementById('farm-name').value.trim();
+  if(!month){showToast('月を入力してください');return;}
+
+  // まず全取引をロードしてからフィルタ
+  var parts=month.split('-');
+  if(!parts[0]||!parts[1]){showToast('形式: YYYY-MM');return;}
+  var y=parseInt(parts[0]),m=parseInt(parts[1])-1;
+  var from=firebase.firestore.Timestamp.fromDate(new Date(y,m,1));
+  var to=firebase.firestore.Timestamp.fromDate(new Date(y,m+1,0,23,59,59));
+
+  Promise.all([
+    fbDb.collection('orders').where('createdAt','>=',from).where('createdAt','<=',to).get(),
+    fbDb.collection('btob_orders').where('createdAt','>=',from).where('createdAt','<=',to).get()
+  ]).then(function(results){
+    var btocRows=[],btobRows=[];
+    var btocGmv=0,btobGmv=0;
+
+    results[0].forEach(function(d){
+      var o=d.data();
+      var amt=Number(o.total||o.totalVnd||0);
+      btocGmv+=amt;
+      var dt=o.createdAt&&o.createdAt.toDate?o.createdAt.toDate():'';
+      var dtStr=dt?(dt.getDate()+'/'+(dt.getMonth()+1)):'-';
+      btocRows.push({id:d.id,date:dtStr,name:o.customerName||o.name||'khách',amount:amt});
+    });
+    results[1].forEach(function(d){
+      var o=d.data();
+      var amt=Number(o.total||o.totalVnd||0);
+      btobGmv+=amt;
+      var dt=o.createdAt&&o.createdAt.toDate?o.createdAt.toDate():'';
+      var dtStr=dt?(dt.getDate()+'/'+(dt.getMonth()+1)):'-';
+      btobRows.push({id:d.id,date:dtStr,name:o.storeId||'cửa hàng',amount:amt});
+    });
+
+    if(!btocRows.length&&!btobRows.length){
+      showToast('この月の取引データがありません。メール送信は行いません。');
+      document.getElementById('invoice-preview-wrap').style.display='none';
+      return;
+    }
+
+    var btocFee=Math.round(btocGmv*0.13);
+    var btobFee=Math.round(btobGmv*0.05);
+    var totalFee=btocFee+btobFee;
+
+    // 取引内訳HTML
+    var txnHtml='<div style="margin-bottom:12px"><strong style="font-size:13px;color:#1a6b2a">取引内訳 ('+esc(month)+')</strong></div>';
+    if(btocRows.length){
+      txnHtml+='<div style="font-weight:800;font-size:11px;color:#1a6b2a;margin-bottom:4px">BtoC (手数料 13%)</div>';
+      btocRows.forEach(function(r){txnHtml+='<div class="fee-row"><span>'+esc(r.date)+' '+esc(r.name.slice(0,20))+'</span><span>'+fmt(r.amount)+' × 13% = '+fmt(Math.round(r.amount*0.13))+'</span></div>';});
+    }
+    if(btobRows.length){
+      txnHtml+='<div style="font-weight:800;font-size:11px;color:#1e40af;margin:8px 0 4px">BtoB (手数料 5%)</div>';
+      btobRows.forEach(function(r){txnHtml+='<div class="fee-row"><span>'+esc(r.date)+' '+esc(r.name.slice(0,20))+'</span><span>'+fmt(r.amount)+' × 5% = '+fmt(Math.round(r.amount*0.05))+'</span></div>';});
+    }
+    txnHtml+='<div class="fee-total"><span>手数料合計</span><span>'+fmt(totalFee)+'</span></div>';
+    document.getElementById('invoice-txns').innerHTML=txnHtml;
+
+    // ベトナム語メール本文
+    var emailBody=buildVietnameseEmail(farmName,month,btocRows,btobRows,btocGmv,btobGmv,btocFee,btobFee,totalFee);
+    document.getElementById('email-preview-txt').textContent=emailBody;
+
+    // QR
+    var bank=gSpBank;
+    var qrUrl='';
+    if(bank.code&&bank.account){
+      var desc='NICONICO PHI '+month.replace('-','');
+      qrUrl='https://img.vietqr.io/image/'+bank.code+'-'+bank.account+'-compact2.jpg?amount='+totalFee+'&addInfo='+encodeURIComponent(desc)+'&accountName='+encodeURIComponent(bank.owner||'SigPArt');
+      document.getElementById('qr-preview-img').src=qrUrl;
+      document.getElementById('qr-url-label').textContent=qrUrl.slice(0,80)+'…';
+    } else {
+      document.getElementById('qr-preview-img').src='';
+      document.getElementById('qr-url-label').textContent='※ 銀行口座を設定してください';
+    }
+
+    document.getElementById('invoice-preview-wrap').dataset.email=emailBody;
+    document.getElementById('invoice-preview-wrap').dataset.month=month;
+    document.getElementById('invoice-preview-wrap').dataset.fee=totalFee;
+    document.getElementById('invoice-preview-wrap').dataset.qrUrl=qrUrl;
+    document.getElementById('invoice-preview-wrap').style.display='block';
+  }).catch(function(e){
+    showToast('データ取得エラー: '+e.message);
+  });
+}
+
+function buildVietnameseEmail(farmName,month,btocRows,btobRows,btocGmv,btobGmv,btocFee,btobFee,totalFee){
+  var anh=farmName?'Anh '+farmName:'Anh';
+  var monthParts=month.split('-');
+  var monthVi='tháng '+parseInt(monthParts[1])+' năm '+monthParts[0];
+  var bank=gSpBank;
+
+  var lines=[];
+  lines.push('Kính gửi '+anh+',');
+  lines.push('');
+  lines.push('Đây là bảng sao kê phí dịch vụ của niconico便 cho '+monthVi+'.');
+  lines.push('');
+  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  lines.push('  CHI TIẾT GIAO DỊCH ('+month+')');
+  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  lines.push('');
+
+  if(btocRows.length){
+    lines.push('【 BtoC – Phí dịch vụ 13% 】');
+    btocRows.forEach(function(r){
+      lines.push('  '+r.date+' | '+r.name.slice(0,20)+' | '+fmtVi(r.amount)+' × 13% = '+fmtVi(Math.round(r.amount*0.13)));
+    });
+    lines.push('  Tổng BtoC GMV: '+fmtVi(btocGmv)+'  →  Phí: '+fmtVi(btocFee));
+    lines.push('');
+  }
+  if(btobRows.length){
+    lines.push('【 BtoB – Phí dịch vụ 5% 】');
+    btobRows.forEach(function(r){
+      lines.push('  '+r.date+' | '+r.name.slice(0,20)+' | '+fmtVi(r.amount)+' × 5% = '+fmtVi(Math.round(r.amount*0.05)));
+    });
+    lines.push('  Tổng BtoB GMV: '+fmtVi(btobGmv)+'  →  Phí: '+fmtVi(btobFee));
+    lines.push('');
+  }
+
+  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  lines.push('  TỔNG PHÍ DỊCH VỤ: '+fmtVi(totalFee));
+  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  lines.push('');
+  lines.push('Vui lòng thanh toán phí dịch vụ trước ngày 10 tháng sau.');
+  lines.push('');
+  if(bank.code&&bank.account){
+    lines.push('Thông tin chuyển khoản:');
+    lines.push('  Ngân hàng : '+(bank.bankName||bank.code));
+    lines.push('  Số tài khoản: '+bank.account);
+    lines.push('  Chủ tài khoản: '+(bank.owner||'SigPArt'));
+    lines.push('  Nội dung CK: NICONICO PHI '+month.replace('-',''));
+    lines.push('');
+    lines.push('(Mã QR thanh toán nhanh được đính kèm trong email này)');
+    lines.push('');
+  }
+  lines.push('Nếu có bất kỳ thắc mắc nào, xin vui lòng liên hệ với chúng tôi.');
+  lines.push('');
+  lines.push('Trân trọng,');
+  lines.push('Đội ngũ niconico便 / SigPArt');
+
+  return lines.join('\n');
+}
+
+function fmtVi(n){return Number(n||0).toLocaleString('vi-VN')+'đ';}
+
+function sendInvoiceEmail(){
+  var wrap=document.getElementById('invoice-preview-wrap');
+  var month=wrap.dataset.month;
+  var emailBody=wrap.dataset.email;
+  var totalFee=wrap.dataset.fee;
+  var qrUrl=wrap.dataset.qrUrl;
+  var farmEmail=document.getElementById('farm-email').value.trim();
+  var farmName=document.getElementById('farm-name').value.trim();
+
+  if(!farmEmail){showToast('農家メールアドレスを入力してください');return;}
+  if(!gEjsCfg.service||!gEjsCfg.template||!gEjsCfg.pubkey){
+    showToast('EmailJS設定が未完了です');return;
+  }
+
+  emailjs.init(gEjsCfg.pubkey);
+  var params={
+    to_email: farmEmail,
+    to_name: 'Anh '+(farmName||''),
+    subject: 'Bảng sao kê phí dịch vụ niconico便 – '+month,
+    message: emailBody,
+    qr_url: qrUrl,
+    total_fee: fmtVi(Number(totalFee))
+  };
+
+  emailjs.send(gEjsCfg.service,gEjsCfg.template,params).then(function(){
+    showToast('メールを送信しました！');
+    // Firestore に記録
+    fbDb.collection('owner_data').add({
+      type:'farm_invoice',month:month,
+      farmEmail:farmEmail,totalFee:Number(totalFee),
+      sentAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }).catch(function(e){
+    showToast('送信失敗: '+e.text);
+  });
+}
+
+window.addEventListener('DOMContentLoaded',function(){initFb();});
+</script>
+</body>
+</html>
