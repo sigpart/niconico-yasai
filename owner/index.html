@@ -675,17 +675,17 @@ function loadStoreData(uid){
       CUR_STORE={id:uid,name:"",contact:"",phone:"",address:"",email:CUR_USER.email};
       fbDb.collection("btob_stores").doc(uid).set(CUR_STORE);
     }
-    // BtoB専用商品リスト（BtoCとは別）
+    // BtoB専用商品リスト（BtoCとは別・kg単価）
     PRODUCTS_BTOB=[
-      {id:"b1",e:"🥗",ja:"ロケットベビーサラダ",en:"Rocket Baby Salad",vi:"Salad rocket baby",price_btob:0,unit:"袋",uniten:"bag",unitvi:"túi"},
-      {id:"b2",e:"🥬",ja:"ケールベビーサラダ",en:"Kale Baby Salad",vi:"Salad kale baby",price_btob:0,unit:"袋",uniten:"bag",unitvi:"túi"},
-      {id:"b3",e:"🥗",ja:"レタスベビーサラダ",en:"Lettuce Baby Salad",vi:"Salad xà lách baby",price_btob:0,unit:"袋",uniten:"bag",unitvi:"túi"},
-      {id:"b4",e:"🥗",ja:"ミックスサラダベビー",en:"Mix Baby Salad",vi:"Salad cải mix baby",price_btob:0,unit:"袋",uniten:"bag",unitvi:"túi"},
-      {id:"b5",e:"🌿",ja:"大根",en:"Daikon",vi:"Củ cải",price_btob:0,unit:"本",uniten:"piece",unitvi:"củ"},
-      {id:"b6",e:"🌿",ja:"カイメオ",en:"Cải mèo",vi:"Cải mèo",price_btob:0,unit:"袋",uniten:"bag",unitvi:"túi"},
-      {id:"b7",e:"🌿",ja:"カイドンズー",en:"Cải đông dư",vi:"Cải đông dư",price_btob:0,unit:"袋",uniten:"bag",unitvi:"túi"},
-      {id:"b8",e:"🍅",ja:"ミニトマト",en:"Cherry Tomato",vi:"Cà chua bi",price_btob:0,unit:"パック",uniten:"pack",unitvi:"hộp"},
-      {id:"b9",e:"🍅",ja:"大玉トマト",en:"Tomato",vi:"Cà chua to",price_btob:0,unit:"個",uniten:"piece",unitvi:"quả"}
+      {id:"b1",e:"🥗",ja:"ロケットベビーサラダ",en:"Rocket Baby Salad",vi:"Salad rocket baby",price_btob:300000,unit:"kg",uniten:"kg",unitvi:"kg"},
+      {id:"b2",e:"🥬",ja:"ケールベビーサラダ",en:"Kale Baby Salad",vi:"Salad kale baby",price_btob:300000,unit:"kg",uniten:"kg",unitvi:"kg"},
+      {id:"b3",e:"🥗",ja:"レタスベビーサラダ",en:"Lettuce Baby Salad",vi:"Salad xà lách baby",price_btob:250000,unit:"kg",uniten:"kg",unitvi:"kg"},
+      {id:"b4",e:"🥗",ja:"ミックスサラダベビー",en:"Mix Baby Salad",vi:"Salad cải mix baby",price_btob:280000,unit:"kg",uniten:"kg",unitvi:"kg"},
+      {id:"b5",e:"🌿",ja:"大根",en:"Daikon",vi:"Củ cải",price_btob:20000,unit:"kg",uniten:"kg",unitvi:"kg"},
+      {id:"b6",e:"🌿",ja:"カイメオ",en:"Cải mèo",vi:"Cải mèo",price_btob:35000,unit:"kg",uniten:"kg",unitvi:"kg"},
+      {id:"b7",e:"🌿",ja:"カイドンズー",en:"Cải đông dư",vi:"Cải đông dư",price_btob:35000,unit:"kg",uniten:"kg",unitvi:"kg"},
+      {id:"b8",e:"🍅",ja:"ミニトマト",en:"Cherry Tomato",vi:"Cà chua bi",price_btob:60000,unit:"kg",uniten:"kg",unitvi:"kg"},
+      {id:"b9",e:"🍅",ja:"大玉トマト",en:"Tomato",vi:"Cà chua to",price_btob:30000,unit:"kg",uniten:"kg",unitvi:"kg"}
     ];
     return fbDb.collection("btob_subscriptions").doc(CUR_USER.uid).get();
   })
