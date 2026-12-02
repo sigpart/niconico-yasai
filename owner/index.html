@@ -621,14 +621,24 @@ function doRegister(){
   })
   .then(function(){closeRegister();})
   .catch(function(e){
+    if(e&&e.code==='auth/email-already-in-use'){
+      // 登録済みメール → 同じパスワードでログイン試行
+      var email2=(document.getElementById("reg-email").value||"").trim();
+      var pwd2=(document.getElementById("reg-pwd").value||"").trim();
+      fbAuth.signInWithEmailAndPassword(email2,pwd2)
+      .then(function(){closeRegister();document.getElementById("reg-error").textContent="";})
+      .catch(function(){
+        hideLoading();
+        document.getElementById("reg-error").textContent='このメールアドレスはすでに登録済みです。ログイン画面からお試しください。';
+      });
+      return;
+    }
     hideLoading();
     var msg=t("err_register");
     if(e&&e.code){
-      if(e.code==='auth/email-already-in-use')msg='このメールアドレスはすでに登録されています';
-      else if(e.code==='auth/invalid-email')msg='メールアドレスの形式が正しくありません';
+      if(e.code==='auth/invalid-email')msg='メールアドレスの形式が正しくありません';
       else if(e.code==='auth/weak-password')msg='パスワードは6文字以上必要です';
       else if(e.code==='auth/operation-not-allowed')msg='メール認証が無効です（Firebase設定を確認）';
-      else if(e.code==='permission-denied'||e.code==='firestore/permission-denied')msg='アクセス権限エラー（Firestoreルールを確認）';
       else msg=e.message||msg;
     }
     document.getElementById("reg-error").textContent=msg;
@@ -687,16 +697,18 @@ function loadStoreData(uid){
   .then(function(doc){
     if(doc.exists){CUR_SUB=doc.data();}
     else{CUR_SUB={items:[],skip_next:false};}
-    return fbDb.collection("btob_invoices").where("storeId","==",CUR_USER.uid).orderBy("createdAt","desc").limit(20).get();
+    return fbDb.collection("btob_invoices").where("storeId","==",CUR_USER.uid).limit(20).get();
   })
   .then(function(snap){
     INVOICES=[];
     snap.forEach(function(d){INVOICES.push(Object.assign({id:d.id},d.data()));});
-    return fbDb.collection("btob_orders").where("storeId","==",CUR_USER.uid).orderBy("createdAt","desc").limit(20).get();
+    INVOICES.sort(function(a,b){var ta=(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0);var tb=(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0);return tb-ta;});
+    return fbDb.collection("btob_orders").where("storeId","==",CUR_USER.uid).limit(20).get();
   })
   .then(function(snap){
     ORDERS_BTOB=[];
     snap.forEach(function(d){ORDERS_BTOB.push(Object.assign({id:d.id},d.data()));});
+    ORDERS_BTOB.sort(function(a,b){var ta=(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0);var tb=(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0);return tb-ta;});
     loadBankConfig();
     showMainApp();
     subscribeChat();
