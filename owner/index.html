@@ -851,7 +851,7 @@ function setLoginError(msg){document.getElementById("login-error").textContent=m
 
 // ---- ONBOARDING ----
 function showOnboardingStore(){
-  document.getElementById("login-screen").style.display="none";
+  // ログイン画面を隠さず、モーダルを上に重ねて表示
   document.getElementById("onboard-store-modal").style.display="flex";
 }
 
@@ -995,15 +995,15 @@ function loadStoreData(uid){
     ORDERS_BTOB=[];
     snap.forEach(function(d){ORDERS_BTOB.push(Object.assign({id:d.id},d.data()));});
     ORDERS_BTOB.sort(function(a,b){var ta=(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0);var tb=(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0);return tb-ta;});
-    loadBankConfig();
     if(!CUR_USER){return;} // ログアウト済みならスキップ
     if(!CUR_STORE.name){
       showOnboardingStore();
       hideLoading();
-    } else {
-      showMainApp();
-      subscribeChat();
+      return;
     }
+    loadBankConfig();
+    showMainApp();
+    subscribeChat();
   })
   .catch(function(e){
     console.error("[BtoB] loadStoreData error:",e);
