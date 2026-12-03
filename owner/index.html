@@ -962,8 +962,9 @@ function loadStoreData(uid){
     if(doc.exists){
       CUR_STORE=Object.assign({id:uid},doc.data());
     }else{
-      CUR_STORE={id:uid,name:"",contact:"",phone:"",address:"",email:CUR_USER.email};
-      fbDb.collection("btob_stores").doc(uid).set(CUR_STORE);
+      // ドキュメントが存在しない場合はメモリのみ（Firestoreには書かない）
+      // オンボーディング完了時に初めて保存する
+      CUR_STORE={id:uid,name:"",contact:"",phone:"",address:"",email:CUR_USER?CUR_USER.email:""};
     }
     // BtoB専用商品リスト（BtoCとは別・kg単価）
     PRODUCTS_BTOB=[

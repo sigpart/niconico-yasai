@@ -836,7 +836,12 @@ function refreshStoreSelect(){
   if(!fbDb)return;
   fbDb.collection('btob_stores').get().then(function(snap){
     _btobStores=[];
-    snap.forEach(function(d){_btobStores.push(Object.assign({id:d.id},d.data()));});
+    snap.forEach(function(d){
+      var data=d.data();
+      if(data.name&&data.name.trim()){// 店舗名が設定済みのみ
+        _btobStores.push(Object.assign({id:d.id},data));
+      }
+    });
     var sel=document.getElementById('inv-storeid');
     if(!sel)return;
     var cur=sel.value;
@@ -844,7 +849,7 @@ function refreshStoreSelect(){
     _btobStores.forEach(function(s){
       var opt=document.createElement('option');
       opt.value=s.id;
-      opt.textContent=(s.name||s.email||s.id)+' ('+s.id.slice(0,6)+'…)';
+      opt.textContent=s.name+' ('+s.id.slice(0,8)+'…)';
       sel.appendChild(opt);
     });
     if(cur)sel.value=cur;
