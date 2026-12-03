@@ -995,11 +995,9 @@ function loadStoreData(uid){
     snap.forEach(function(d){ORDERS_BTOB.push(Object.assign({id:d.id},d.data()));});
     ORDERS_BTOB.sort(function(a,b){var ta=(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0);var tb=(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0);return tb-ta;});
     loadBankConfig();
+    if(!CUR_USER){return;} // ログアウト済みならスキップ
     if(!CUR_STORE.name){
       showOnboardingStore();
-      hideLoading();
-    } else if(!CUR_STORE.onboarding_done){
-      showOnboardingProducts();
       hideLoading();
     } else {
       showMainApp();
