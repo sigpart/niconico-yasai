@@ -189,7 +189,7 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
 
 <!-- LOGIN SCREEN -->
 <div id="login-screen">
-  <div class="login-card">
+  <div class="login-card" id="login-card-main">
     <div class="login-logo">
       <div class="logo-icon">🥬</div>
       <h2 id="login-title">BtoB発注ポータル</h2>
@@ -207,6 +207,20 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
     <div id="login-error"></div>
     <div class="or-divider">または</div>
     <button class="btn-secondary" onclick="showRegister()" id="register-link">新規登録（初回のみ）</button>
+  </div>
+  <div class="login-card" id="email-sent-card" style="display:none;">
+    <div style="text-align:center;padding:16px 0;">
+      <div style="font-size:48px;">📧</div>
+      <h3 style="font-size:18px;font-weight:700;color:#1a4b8a;margin-top:12px;">メールを送信しました</h3>
+      <p style="font-size:13px;color:#555;margin-top:12px;line-height:1.6;" id="email-sent-msg">パスワード設定用のリンクをお送りしました。</p>
+      <div style="background:#f0f7ff;border-radius:10px;padding:14px;margin:16px 0;font-size:13px;color:#1e40af;text-align:left;line-height:2;">
+        <p>① 受信トレイを確認</p>
+        <p>② 「パスワードをリセット」をクリック</p>
+        <p>③ 新しいパスワードを設定</p>
+        <p>④ このページに戻ってログイン</p>
+      </div>
+      <button class="btn-primary" onclick="showLoginForm()">ログイン画面へ戻る</button>
+    </div>
   </div>
 </div>
 
@@ -381,25 +395,97 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
   </div>
 </div>
 
-<!-- REGISTER MODAL -->
+<!-- REGISTER MODAL (Step 1: Email only) -->
 <div id="reg-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;overflow-y:auto;">
   <div style="background:#fff;border-radius:16px;padding:28px 24px;width:90%;max-width:400px;position:relative;margin:20px auto;">
     <button onclick="closeRegister()" style="position:absolute;top:12px;right:12px;background:none;border:none;font-size:20px;cursor:pointer;">✕</button>
-    <h3 id="reg-title" style="font-size:17px;font-weight:700;margin-bottom:4px;color:#1a4b8a;">新規店舗登録</h3>
-    <p style="font-size:12px;color:#888;margin-bottom:16px;">登録後すぐに発注できます</p>
-
-    <p style="font-size:12px;font-weight:700;color:#1a4b8a;margin-bottom:8px;border-left:3px solid #1a4b8a;padding-left:8px;">① アカウント情報</p>
+    <div style="text-align:center;margin-bottom:16px;">
+      <div style="font-size:40px;">🥬</div>
+      <h3 id="reg-title" style="font-size:17px;font-weight:700;margin-top:8px;color:#1a4b8a;">新規店舗登録</h3>
+      <p style="font-size:12px;color:#888;margin-top:4px;">メールアドレスにパスワード設定リンクをお送りします</p>
+    </div>
+    <div style="display:flex;justify-content:center;align-items:flex-start;gap:0;margin-bottom:20px;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#1a4b8a;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">1</div>
+        <span style="font-size:10px;color:#1a4b8a;font-weight:700;">メール</span>
+      </div>
+      <div style="flex:1;height:2px;background:#e0e0e0;margin-top:14px;min-width:30px;"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#e0e0e0;color:#999;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">2</div>
+        <span style="font-size:10px;color:#999;">店舗情報</span>
+      </div>
+      <div style="flex:1;height:2px;background:#e0e0e0;margin-top:14px;min-width:30px;"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#e0e0e0;color:#999;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">3</div>
+        <span style="font-size:10px;color:#999;">野菜選択</span>
+      </div>
+    </div>
     <div class="form-group"><label id="label-email2">メールアドレス</label><input type="email" id="reg-email" placeholder="your@restaurant.com" autocomplete="email"></div>
-    <div class="form-group"><label id="label-pwd2">パスワード（6文字以上）</label><input type="password" id="reg-pwd" autocomplete="new-password"></div>
-
-    <p style="font-size:12px;font-weight:700;color:#1a4b8a;margin:14px 0 8px;border-left:3px solid #1a4b8a;padding-left:8px;">② 店舗情報</p>
-    <div class="form-group"><label id="reg-name-label">店舗名 <span style="color:#e53e3e;">*</span></label><input type="text" id="reg-name" placeholder="例：Nhà hàng Yamada"></div>
-    <div class="form-group"><label>担当者名</label><input type="text" id="reg-contact" placeholder="例：山田 太郎"></div>
-    <div class="form-group"><label>電話番号</label><input type="tel" id="reg-phone" placeholder="例：090-1234-5678"></div>
-    <div class="form-group"><label>配送先住所</label><textarea id="reg-addr" rows="2" style="width:100%;border:1.5px solid #dde3ec;border-radius:8px;padding:10px;font-size:14px;resize:none;" placeholder="例：Quận Hoàn Kiếm, Hà Nội"></textarea></div>
-
-    <button class="btn-primary" onclick="doRegister()" id="reg-btn" style="margin-top:8px;">登録する</button>
+    <button class="btn-primary" onclick="doRegister()" id="reg-btn" style="margin-top:8px;">登録メールを送信</button>
     <div id="reg-error" style="color:#e53e3e;font-size:13px;text-align:center;margin-top:10px;"></div>
+  </div>
+</div>
+
+<!-- ONBOARDING: Step 2 - Store Info -->
+<div id="onboard-store-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;align-items:center;justify-content:center;overflow-y:auto;">
+  <div style="background:#fff;border-radius:16px;padding:28px 24px;width:90%;max-width:400px;position:relative;margin:20px auto;">
+    <div style="text-align:center;margin-bottom:16px;">
+      <div style="font-size:40px;">🏪</div>
+      <h3 style="font-size:17px;font-weight:700;margin-top:8px;color:#1a4b8a;">店舗情報の登録</h3>
+      <p style="font-size:12px;color:#888;margin-top:4px;">配送に必要な情報を入力してください</p>
+    </div>
+    <div style="display:flex;justify-content:center;align-items:flex-start;gap:0;margin-bottom:20px;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#22c55e;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;">✓</div>
+        <span style="font-size:10px;color:#22c55e;">メール</span>
+      </div>
+      <div style="flex:1;height:2px;background:#22c55e;margin-top:14px;min-width:30px;"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#1a4b8a;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">2</div>
+        <span style="font-size:10px;color:#1a4b8a;font-weight:700;">店舗情報</span>
+      </div>
+      <div style="flex:1;height:2px;background:#e0e0e0;margin-top:14px;min-width:30px;"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#e0e0e0;color:#999;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">3</div>
+        <span style="font-size:10px;color:#999;">野菜選択</span>
+      </div>
+    </div>
+    <div class="form-group"><label>店舗名 <span style="color:#e53e3e;">*</span></label><input type="text" id="onboard-name" placeholder="例：Nhà hàng Yamada"></div>
+    <div class="form-group"><label>担当者名</label><input type="text" id="onboard-contact" placeholder="例：山田 太郎"></div>
+    <div class="form-group"><label>電話番号</label><input type="tel" id="onboard-phone" placeholder="例：090-1234-5678"></div>
+    <div class="form-group"><label>配送先住所</label><textarea id="onboard-addr" rows="2" style="width:100%;border:1.5px solid #dde3ec;border-radius:8px;padding:10px;font-size:14px;resize:none;" placeholder="例：Quận Hoàn Kiếm, Hà Nội"></textarea></div>
+    <button class="btn-primary" onclick="saveOnboardingStore()" style="margin-top:8px;">次へ：野菜を選ぶ →</button>
+    <div id="onboard-store-error" style="color:#e53e3e;font-size:13px;text-align:center;margin-top:10px;"></div>
+  </div>
+</div>
+
+<!-- ONBOARDING: Step 3 - Product Selection -->
+<div id="onboard-products-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;align-items:center;justify-content:center;overflow-y:auto;">
+  <div style="background:#fff;border-radius:16px;padding:28px 24px;width:90%;max-width:400px;position:relative;margin:20px auto;">
+    <div style="text-align:center;margin-bottom:16px;">
+      <div style="font-size:40px;">🥗</div>
+      <h3 style="font-size:17px;font-weight:700;margin-top:8px;color:#1a4b8a;">必要な野菜を選んでください</h3>
+      <p style="font-size:12px;color:#888;margin-top:4px;">毎月の自動発注リストに登録されます（後から変更可能）</p>
+    </div>
+    <div style="display:flex;justify-content:center;align-items:flex-start;gap:0;margin-bottom:20px;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#22c55e;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;">✓</div>
+        <span style="font-size:10px;color:#22c55e;">メール</span>
+      </div>
+      <div style="flex:1;height:2px;background:#22c55e;margin-top:14px;min-width:30px;"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#22c55e;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;">✓</div>
+        <span style="font-size:10px;color:#22c55e;">店舗情報</span>
+      </div>
+      <div style="flex:1;height:2px;background:#22c55e;margin-top:14px;min-width:30px;"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#1a4b8a;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">3</div>
+        <span style="font-size:10px;color:#1a4b8a;font-weight:700;">野菜選択</span>
+      </div>
+    </div>
+    <div id="onboard-product-list" style="max-height:320px;overflow-y:auto;border:1.5px solid #e0e8f4;border-radius:10px;padding:4px;margin-bottom:16px;"></div>
+    <button class="btn-primary" onclick="saveOnboardingProducts()" style="margin-bottom:10px;">サブスク登録して完了</button>
+    <button class="btn-secondary" onclick="skipOnboardingProducts()">スキップして登録完了</button>
   </div>
 </div>
 
@@ -438,7 +524,7 @@ var T={
     acc_phone_label:"電話番号",acc_addr_label:"配送先住所",save_acc_btn:"保存する",
     pwd_title:"パスワード変更",new_pwd_label:"新しいパスワード",new_pwd2_label:"確認用",
     change_pwd_btn:"変更する",logout_btn:"ログアウト",
-    reg_title:"新規店舗登録",reg_name_label:"店舗名",reg_btn:"登録する",
+    reg_title:"新規店舗登録",reg_btn:"登録メールを送信",
     add_modal_title:"品目を追加する",
     no_sub:"サブスク品目がありません。「品目を追加」から商品を選んでください。",
     no_history:"注文履歴がありません。",
@@ -486,7 +572,7 @@ var T={
     acc_phone_label:"Phone Number",acc_addr_label:"Delivery Address",save_acc_btn:"Save",
     pwd_title:"Change Password",new_pwd_label:"New Password",new_pwd2_label:"Confirm",
     change_pwd_btn:"Change",logout_btn:"Logout",
-    reg_title:"Register New Store",reg_name_label:"Store Name",reg_btn:"Register",
+    reg_title:"Register New Store",reg_btn:"Send Registration Email",
     add_modal_title:"Add Item",
     no_sub:"No subscription items. Add items using the button below.",
     no_history:"No order history.",
@@ -534,7 +620,7 @@ var T={
     acc_phone_label:"Số điện thoại",acc_addr_label:"Địa chỉ giao hàng",save_acc_btn:"Lưu",
     pwd_title:"Đổi mật khẩu",new_pwd_label:"Mật khẩu mới",new_pwd2_label:"Xác nhận",
     change_pwd_btn:"Đổi",logout_btn:"Đăng xuất",
-    reg_title:"Đăng ký cửa hàng mới",reg_name_label:"Tên cửa hàng",reg_btn:"Đăng ký",
+    reg_title:"Đăng ký cửa hàng mới",reg_btn:"Gửi email đăng ký",
     add_modal_title:"Thêm mặt hàng",
     no_sub:"Chưa có mặt hàng. Nhấn 'Thêm mặt hàng' để bắt đầu.",
     no_history:"Chưa có lịch sử đơn hàng.",
@@ -609,10 +695,8 @@ function applyTranslations(){
   document.getElementById("change-pwd-btn").textContent=t("change_pwd_btn");
   document.getElementById("logout-btn").textContent=t("logout_btn");
   document.getElementById("reg-title").textContent=t("reg_title");
-  document.getElementById("reg-name-label").textContent=t("reg_name_label");
   document.getElementById("reg-btn").textContent=t("reg_btn");
   document.getElementById("label-email2").textContent=t("label_email");
-  document.getElementById("label-pwd2").textContent=t("label_pwd");
   document.getElementById("add-modal-title").textContent=t("add_modal_title");
   document.getElementById("loading-text").textContent=t("loading");
   var chatTxt=document.getElementById("chat-text");
@@ -683,34 +767,33 @@ function doLogin(){
 }
 
 function doRegister(){
-  var name=(document.getElementById("reg-name").value||"").trim();
   var email=(document.getElementById("reg-email").value||"").trim();
-  var pwd=(document.getElementById("reg-pwd").value||"").trim();
-  var contact=(document.getElementById("reg-contact").value||"").trim();
-  var phone=(document.getElementById("reg-phone").value||"").trim();
-  var addr=(document.getElementById("reg-addr").value||"").trim();
-  if(!name||!email||!pwd){document.getElementById("reg-error").textContent="店舗名・メール・パスワードは必須です";return;}
-  if(pwd.length<6){document.getElementById("reg-error").textContent=t("err_pwd_short");return;}
+  if(!email){document.getElementById("reg-error").textContent="メールアドレスを入力してください";return;}
   showLoading();
-  fbAuth.createUserWithEmailAndPassword(email,pwd)
-  .then(function(cred){
-    var uid=cred.user.uid;
-    return fbDb.collection("btob_stores").doc(uid).set({
-      name:name,email:email,contact:contact,phone:phone,address:addr,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
+  var tmpPwd="Tmp_"+Date.now()+"_xA9z";
+  fbAuth.createUserWithEmailAndPassword(email,tmpPwd)
+  .then(function(){
+    return fbAuth.sendPasswordResetEmail(email);
   })
-  .then(function(){closeRegister();})
+  .then(function(){
+    return fbAuth.signOut();
+  })
+  .then(function(){
+    hideLoading();
+    closeRegister();
+    showEmailSentScreen(email);
+  })
   .catch(function(e){
     if(e&&e.code==='auth/email-already-in-use'){
-      // 登録済みメール → 同じパスワードでログイン試行
-      var email2=(document.getElementById("reg-email").value||"").trim();
-      var pwd2=(document.getElementById("reg-pwd").value||"").trim();
-      fbAuth.signInWithEmailAndPassword(email2,pwd2)
-      .then(function(){closeRegister();document.getElementById("reg-error").textContent="";})
-      .catch(function(){
+      fbAuth.sendPasswordResetEmail(email)
+      .then(function(){
         hideLoading();
-        document.getElementById("reg-error").textContent='このメールアドレスはすでに登録済みです。ログイン画面からお試しください。';
+        closeRegister();
+        showEmailSentScreen(email);
+      })
+      .catch(function(e2){
+        hideLoading();
+        document.getElementById("reg-error").textContent=e2.message||t("err_register");
       });
       return;
     }
@@ -718,13 +801,30 @@ function doRegister(){
     var msg=t("err_register");
     if(e&&e.code){
       if(e.code==='auth/invalid-email')msg='メールアドレスの形式が正しくありません';
-      else if(e.code==='auth/weak-password')msg='パスワードは6文字以上必要です';
       else if(e.code==='auth/operation-not-allowed')msg='メール認証が無効です（Firebase設定を確認）';
       else msg=e.message||msg;
     }
     document.getElementById("reg-error").textContent=msg;
     console.error(e);
   });
+}
+
+function showEmailSentScreen(email){
+  var card=document.getElementById("login-card-main");
+  if(card)card.style.display="none";
+  var sent=document.getElementById("email-sent-card");
+  if(sent){
+    sent.style.display="block";
+    var msg=document.getElementById("email-sent-msg");
+    if(msg)msg.textContent=email+" にパスワード設定用のリンクを送信しました。メールを確認してパスワードを設定後、このページに戻ってログインしてください。";
+  }
+}
+
+function showLoginForm(){
+  var sent=document.getElementById("email-sent-card");
+  if(sent)sent.style.display="none";
+  var card=document.getElementById("login-card-main");
+  if(card)card.style.display="block";
 }
 
 function doLogout(){
@@ -743,6 +843,111 @@ function showLogin(){
 function showRegister(){document.getElementById("reg-modal").style.display="flex";}
 function closeRegister(){document.getElementById("reg-modal").style.display="none";}
 function setLoginError(msg){document.getElementById("login-error").textContent=msg;}
+
+// ---- ONBOARDING ----
+function showOnboardingStore(){
+  document.getElementById("login-screen").style.display="none";
+  document.getElementById("onboard-store-modal").style.display="flex";
+}
+
+function saveOnboardingStore(){
+  var name=(document.getElementById("onboard-name").value||"").trim();
+  var contact=(document.getElementById("onboard-contact").value||"").trim();
+  var phone=(document.getElementById("onboard-phone").value||"").trim();
+  var addr=(document.getElementById("onboard-addr").value||"").trim();
+  if(!name){document.getElementById("onboard-store-error").textContent="店舗名は必須です";return;}
+  showLoading();
+  CUR_STORE.name=name;CUR_STORE.contact=contact;CUR_STORE.phone=phone;CUR_STORE.address=addr;
+  fbDb.collection("btob_stores").doc(CUR_USER.uid).set({
+    name:name,contact:contact,phone:phone,address:addr,
+    email:CUR_USER.email,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    hideLoading();
+    document.getElementById("onboard-store-modal").style.display="none";
+    showOnboardingProducts();
+  }).catch(function(e){
+    hideLoading();
+    document.getElementById("onboard-store-error").textContent=e.message||"保存に失敗しました";
+  });
+}
+
+function showOnboardingProducts(){
+  document.getElementById("onboard-products-modal").style.display="flex";
+  var list=document.getElementById("onboard-product-list");
+  if(!list)return;
+  var html="";
+  for(var i=0;i<PRODUCTS_BTOB.length;i++){
+    var p=PRODUCTS_BTOB[i];
+    var pName=(CUR_LANG==="vi"?p.vi:(CUR_LANG==="en"?p.en:p.ja));
+    var price=p.price_btob?p.price_btob.toLocaleString()+"đ/kg":"";
+    html+='<div style="display:flex;align-items:center;gap:8px;padding:10px 8px;border-bottom:1px solid #f0f0f0;">';
+    html+='<input type="checkbox" id="op_'+p.id+'" value="'+p.id+'" style="width:20px;height:20px;cursor:pointer;flex-shrink:0;">';
+    html+='<label for="op_'+p.id+'" style="flex:1;cursor:pointer;display:flex;align-items:center;gap:6px;">';
+    html+='<span style="font-size:22px;">'+p.e+'</span>';
+    html+='<span style="font-size:13px;font-weight:700;">'+escHtml(pName)+'</span>';
+    html+='<span style="font-size:11px;color:#888;margin-left:2px;">'+escHtml(price)+'</span>';
+    html+='</label>';
+    html+='<div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">';
+    html+='<input type="number" id="oq_'+p.id+'" value="1" min="0.1" step="0.1" style="width:56px;border:1.5px solid #dde3ec;border-radius:6px;padding:4px 4px;font-size:13px;text-align:center;">';
+    html+='<span style="font-size:11px;color:#666;">kg</span>';
+    html+='</div>';
+    html+='</div>';
+  }
+  list.innerHTML=html;
+}
+
+function saveOnboardingProducts(){
+  var items=[];
+  for(var i=0;i<PRODUCTS_BTOB.length;i++){
+    var p=PRODUCTS_BTOB[i];
+    var cb=document.getElementById("op_"+p.id);
+    if(cb&&cb.checked){
+      var qEl=document.getElementById("oq_"+p.id);
+      var qty=qEl?parseFloat(qEl.value)||1:1;
+      items.push({productId:p.id,qty:qty});
+    }
+  }
+  showLoading();
+  var saves=[
+    fbDb.collection("btob_stores").doc(CUR_USER.uid).set({onboarding_done:true},{merge:true})
+  ];
+  if(items.length>0){
+    saves.push(fbDb.collection("btob_subscriptions").doc(CUR_USER.uid).set({
+      items:items,skip_next:false,
+      storeName:CUR_STORE.name||"",
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    }));
+  }
+  Promise.all(saves).then(function(){
+    CUR_STORE.onboarding_done=true;
+    if(items.length>0)CUR_SUB={items:items,skip_next:false};
+    document.getElementById("onboard-products-modal").style.display="none";
+    showMainApp();
+    subscribeChat();
+  }).catch(function(e){
+    hideLoading();
+    console.error("[BtoB] saveOnboardingProducts error:",e);
+    document.getElementById("onboard-products-modal").style.display="none";
+    showMainApp();
+    subscribeChat();
+  });
+}
+
+function skipOnboardingProducts(){
+  showLoading();
+  fbDb.collection("btob_stores").doc(CUR_USER.uid).set({onboarding_done:true},{merge:true})
+  .then(function(){
+    CUR_STORE.onboarding_done=true;
+    document.getElementById("onboard-products-modal").style.display="none";
+    showMainApp();
+    subscribeChat();
+  }).catch(function(){
+    document.getElementById("onboard-products-modal").style.display="none";
+    showMainApp();
+    subscribeChat();
+  });
+}
 
 // ---- LOAD DATA ----
 function loadStoreData(uid){
@@ -785,8 +990,16 @@ function loadStoreData(uid){
     snap.forEach(function(d){ORDERS_BTOB.push(Object.assign({id:d.id},d.data()));});
     ORDERS_BTOB.sort(function(a,b){var ta=(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0);var tb=(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0);return tb-ta;});
     loadBankConfig();
-    showMainApp();
-    subscribeChat();
+    if(!CUR_STORE.name){
+      showOnboardingStore();
+      hideLoading();
+    } else if(!CUR_STORE.onboarding_done){
+      showOnboardingProducts();
+      hideLoading();
+    } else {
+      showMainApp();
+      subscribeChat();
+    }
   })
   .catch(function(e){
     console.error("[BtoB] loadStoreData error:",e);
@@ -1238,7 +1451,7 @@ document.addEventListener("keydown",function(e){
   if(e.key==="Enter"&&document.activeElement){
     var id=document.activeElement.id;
     if(id==="login-email"||id==="login-pwd")doLogin();
-    if(id==="reg-pwd")doRegister();
+    if(id==="reg-email")doRegister();
   }
 });
 
