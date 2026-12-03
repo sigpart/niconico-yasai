@@ -837,6 +837,11 @@ function showLogin(){
   document.getElementById("tab-bar").style.display="none";
   document.getElementById("chat-input-area").style.display="none";
   document.getElementById("header-store").textContent="";
+  // オンボーディングモーダルを閉じる
+  var om=document.getElementById("onboard-store-modal");if(om)om.style.display="none";
+  var pm=document.getElementById("onboard-products-modal");if(pm)pm.style.display="none";
+  // ログインカードを確実に表示（メール送信画面が残っている場合に対処）
+  showLoginForm();
   hideLoading();
 }
 
