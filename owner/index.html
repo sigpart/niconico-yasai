@@ -341,7 +341,10 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
     </div>
     <div class="card" style="padding-bottom:8px;">
       <div class="card-title"><span class="icon">📧</span><span>アカウント情報</span></div>
-      <p style="font-size:13px;color:#555;" id="acc-email-disp"></p>
+      <p style="font-size:12px;color:#888;margin-bottom:4px;">メールアドレス</p>
+      <p style="font-size:13px;color:#333;margin-bottom:12px;" id="acc-email-disp"></p>
+      <p style="font-size:12px;color:#888;margin-bottom:4px;">店舗ID（管理用）</p>
+      <p style="font-size:11px;color:#555;word-break:break-all;background:#f5f7fa;border-radius:6px;padding:8px;font-family:monospace;" id="acc-storeid-disp">—</p>
     </div>
     <button class="logout-btn" onclick="doLogout()" id="logout-btn">ログアウト</button>
   </div>
@@ -379,14 +382,23 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
 </div>
 
 <!-- REGISTER MODAL -->
-<div id="reg-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;">
-  <div style="background:#fff;border-radius:16px;padding:28px 24px;width:90%;max-width:380px;position:relative;">
+<div id="reg-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;overflow-y:auto;">
+  <div style="background:#fff;border-radius:16px;padding:28px 24px;width:90%;max-width:400px;position:relative;margin:20px auto;">
     <button onclick="closeRegister()" style="position:absolute;top:12px;right:12px;background:none;border:none;font-size:20px;cursor:pointer;">✕</button>
-    <h3 id="reg-title" style="font-size:17px;font-weight:700;margin-bottom:16px;color:#1a4b8a;">新規店舗登録</h3>
-    <div class="form-group"><label id="reg-name-label">店舗名</label><input type="text" id="reg-name" placeholder="例：レストラン山田"></div>
-    <div class="form-group"><label id="label-email2">メールアドレス</label><input type="email" id="reg-email" placeholder="your@restaurant.com"></div>
-    <div class="form-group"><label id="label-pwd2">パスワード（6文字以上）</label><input type="password" id="reg-pwd"></div>
-    <button class="btn-primary" onclick="doRegister()" id="reg-btn">登録する</button>
+    <h3 id="reg-title" style="font-size:17px;font-weight:700;margin-bottom:4px;color:#1a4b8a;">新規店舗登録</h3>
+    <p style="font-size:12px;color:#888;margin-bottom:16px;">登録後すぐに発注できます</p>
+
+    <p style="font-size:12px;font-weight:700;color:#1a4b8a;margin-bottom:8px;border-left:3px solid #1a4b8a;padding-left:8px;">① アカウント情報</p>
+    <div class="form-group"><label id="label-email2">メールアドレス</label><input type="email" id="reg-email" placeholder="your@restaurant.com" autocomplete="email"></div>
+    <div class="form-group"><label id="label-pwd2">パスワード（6文字以上）</label><input type="password" id="reg-pwd" autocomplete="new-password"></div>
+
+    <p style="font-size:12px;font-weight:700;color:#1a4b8a;margin:14px 0 8px;border-left:3px solid #1a4b8a;padding-left:8px;">② 店舗情報</p>
+    <div class="form-group"><label id="reg-name-label">店舗名 <span style="color:#e53e3e;">*</span></label><input type="text" id="reg-name" placeholder="例：Nhà hàng Yamada"></div>
+    <div class="form-group"><label>担当者名</label><input type="text" id="reg-contact" placeholder="例：山田 太郎"></div>
+    <div class="form-group"><label>電話番号</label><input type="tel" id="reg-phone" placeholder="例：090-1234-5678"></div>
+    <div class="form-group"><label>配送先住所</label><textarea id="reg-addr" rows="2" style="width:100%;border:1.5px solid #dde3ec;border-radius:8px;padding:10px;font-size:14px;resize:none;" placeholder="例：Quận Hoàn Kiếm, Hà Nội"></textarea></div>
+
+    <button class="btn-primary" onclick="doRegister()" id="reg-btn" style="margin-top:8px;">登録する</button>
     <div id="reg-error" style="color:#e53e3e;font-size:13px;text-align:center;margin-top:10px;"></div>
   </div>
 </div>
@@ -674,14 +686,17 @@ function doRegister(){
   var name=(document.getElementById("reg-name").value||"").trim();
   var email=(document.getElementById("reg-email").value||"").trim();
   var pwd=(document.getElementById("reg-pwd").value||"").trim();
-  if(!name||!email||!pwd){document.getElementById("reg-error").textContent=t("label_email");return;}
+  var contact=(document.getElementById("reg-contact").value||"").trim();
+  var phone=(document.getElementById("reg-phone").value||"").trim();
+  var addr=(document.getElementById("reg-addr").value||"").trim();
+  if(!name||!email||!pwd){document.getElementById("reg-error").textContent="店舗名・メール・パスワードは必須です";return;}
   if(pwd.length<6){document.getElementById("reg-error").textContent=t("err_pwd_short");return;}
   showLoading();
   fbAuth.createUserWithEmailAndPassword(email,pwd)
   .then(function(cred){
     var uid=cred.user.uid;
     return fbDb.collection("btob_stores").doc(uid).set({
-      name:name,email:email,contact:"",phone:"",address:"",
+      name:name,email:email,contact:contact,phone:phone,address:addr,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
   })
@@ -797,6 +812,8 @@ function showMainApp(){
   document.getElementById("header-store").textContent=storeName;
   document.getElementById("home-storename").textContent=storeName;
   document.getElementById("acc-email-disp").textContent=CUR_USER.email||"";
+  var sidEl=document.getElementById("acc-storeid-disp");
+  if(sidEl)sidEl.textContent=CUR_USER.uid||"—";
   document.getElementById("acc-name").value=CUR_STORE.name||"";
   document.getElementById("acc-contact").value=CUR_STORE.contact||"";
   document.getElementById("acc-phone").value=CUR_STORE.phone||"";
