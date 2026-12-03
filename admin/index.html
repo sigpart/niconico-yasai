@@ -300,18 +300,9 @@
 </div>
 <div class="admin-body">
 <div id="adm-tab-main">
-<!-- PWAインストールバナー -->
+<!-- PWAインストールバナー（Android のみ） -->
 <div id="pwa-banner" style="display:none;margin:12px 16px 0;padding:12px 14px;background:#e8f5e9;border:1.5px solid #a5d6a7;border-radius:10px;font-size:13px;line-height:1.6;">
-  <div id="pwa-banner-ios">
-    <div style="font-weight:700;color:#2e7d32;margin-bottom:4px;">📲 ホーム画面に追加する方法（iPhone/iPad）</div>
-    <ol style="margin:0 0 0 18px;padding:0;color:#1b5e20;">
-      <li>Safariの下部ツールバーの <strong>共有ボタン</strong>（四角から矢印）をタップ</li>
-      <li>「<strong>ホーム画面に追加</strong>」を選択</li>
-      <li>右上の「追加」をタップ</li>
-    </ol>
-    <div style="margin-top:6px;font-size:12px;color:#555;">追加後はホーム画面の「NNY管理」から直接開けます</div>
-  </div>
-  <div id="pwa-banner-android" style="display:none;">
+  <div id="pwa-banner-android">
     <div style="font-weight:700;color:#2e7d32;margin-bottom:6px;">📲 ホーム画面に追加できます</div>
     <button id="pwa-install-btn" style="padding:8px 18px;background:#2e7d32;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">インストール</button>
     <span style="font-size:12px;color:#555;margin-left:8px;">「NNY管理」としてホーム画面に追加</span>
@@ -439,10 +430,16 @@
 <div style="background:#f9fafb;border-radius:8px;padding:12px 14px;margin-bottom:10px;font-size:13px;">
   <strong>請求書を新規発行する</strong>
   <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
-    <div><label style="font-size:12px;font-weight:700;color:#555;">店舗ID（storeId）</label><input id="inv-storeid" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:14px;margin-top:4px;" placeholder="FirebaseユーザーUID"></div>
-    <div><label style="font-size:12px;font-weight:700;color:#555;">対象月</label><input id="inv-month" type="month" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:14px;margin-top:4px;"></div>
-    <div><label style="font-size:12px;font-weight:700;color:#555;">金額（₫）</label><input id="inv-amount" type="number" step="1000" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:14px;margin-top:4px;" placeholder="例: 500000"></div>
-    <div><label style="font-size:12px;font-weight:700;color:#555;">備考（商品内訳など）</label><textarea id="inv-note" rows="2" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:14px;margin-top:4px;"></textarea></div>
+    <div>
+      <label style="font-size:12px;font-weight:700;color:#555;">店舗</label>
+      <select id="inv-storeid" onchange="calcInvoiceAmount()" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:14px;margin-top:4px;background:#fff;">
+        <option value="">-- 店舗を選択 --</option>
+      </select>
+    </div>
+    <div><label style="font-size:12px;font-weight:700;color:#555;">対象月</label><input id="inv-month" type="month" onchange="calcInvoiceAmount()" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:14px;margin-top:4px;"></div>
+    <div id="inv-calc-preview" style="display:none;background:#e8f4ee;border-radius:6px;padding:10px;font-size:13px;line-height:1.8;border:1px solid #a5d6a7;"></div>
+    <div><label style="font-size:12px;font-weight:700;color:#555;">金額（₫）<span style="font-weight:400;color:#888;"> ※自動計算・手入力も可</span></label><input id="inv-amount" type="number" step="1000" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:14px;margin-top:4px;" placeholder="自動計算後に表示"></div>
+    <div><label style="font-size:12px;font-weight:700;color:#555;">備考（商品内訳など）</label><textarea id="inv-note" rows="3" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:13px;margin-top:4px;"></textarea></div>
     <button onclick="createBtobInvoice()" style="background:var(--g1);color:#fff;border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;">💴 請求書を発行する</button>
   </div>
 </div>
@@ -719,6 +716,10 @@ var _btobSubUnsub=null;
 var _btobChatUnsub=null;
 function loadBtobData(){
   if(typeof fbDb==='undefined'||!fbDb)return;
+  refreshStoreSelect();
+  // 今月をデフォルトセット
+  var mEl=document.getElementById('inv-month');
+  if(mEl&&!mEl.value){var now=new Date();mEl.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');}
   // BtoB サブスク一覧: リアルタイムリスナー
   if(_btobSubUnsub)_btobSubUnsub();
   _btobSubUnsub=fbDb.collection('btob_subscriptions').onSnapshot(function(snap){
@@ -829,15 +830,92 @@ function sendBtobReply(storeId,storeName){
   .catch(function(){if(typeof showToast==='function')showToast('送信失敗');});
 }
 
+// 店舗セレクトを btob_stores から更新
+var _btobStores=[];
+function refreshStoreSelect(){
+  if(!fbDb)return;
+  fbDb.collection('btob_stores').get().then(function(snap){
+    _btobStores=[];
+    snap.forEach(function(d){_btobStores.push(Object.assign({id:d.id},d.data()));});
+    var sel=document.getElementById('inv-storeid');
+    if(!sel)return;
+    var cur=sel.value;
+    sel.innerHTML='<option value="">-- 店舗を選択 --</option>';
+    _btobStores.forEach(function(s){
+      var opt=document.createElement('option');
+      opt.value=s.id;
+      opt.textContent=(s.name||s.email||s.id)+' ('+s.id.slice(0,6)+'…)';
+      sel.appendChild(opt);
+    });
+    if(cur)sel.value=cur;
+  });
+}
+
+// 店舗・月が揃ったら btob_orders から金額を自動計算
+function calcInvoiceAmount(){
+  var storeId=(document.getElementById('inv-storeid').value||'').trim();
+  var month=(document.getElementById('inv-month').value||'').trim();
+  var preview=document.getElementById('inv-calc-preview');
+  if(!storeId||!month||!fbDb){if(preview)preview.style.display='none';return;}
+  var parts=month.split('-');
+  var y=parseInt(parts[0]),m=parseInt(parts[1]);
+  var start=new Date(y,m-1,1);
+  var end=new Date(y,m,1);
+  var startTs=firebase.firestore.Timestamp.fromDate(start);
+  var endTs=firebase.firestore.Timestamp.fromDate(end);
+  fbDb.collection('btob_orders')
+    .where('storeId','==',storeId)
+    .where('createdAt','>=',startTs)
+    .where('createdAt','<',endTs)
+    .get().then(function(snap){
+      var orders=[];
+      snap.forEach(function(d){orders.push(Object.assign({id:d.id},d.data()));});
+      var total=0;
+      var lines=[];
+      orders.forEach(function(o){
+        var oTotal=0;
+        (o.items||[]).forEach(function(it){
+          var subtotal=(it.price_btob||it.price||0)*(it.qty||0);
+          oTotal+=subtotal;
+          lines.push('  '+esc(it.name||it.productId||'')+'×'+it.qty+'kg　'+Number(subtotal).toLocaleString()+'₫');
+        });
+        total+=oTotal;
+      });
+      document.getElementById('inv-amount').value=total||'';
+      var store=_btobStores.find(function(s){return s.id===storeId;})||{};
+      var html='<strong>📊 '+esc(month)+' 自動集計</strong><br>'
+        +'店舗: '+esc(store.name||storeId)+'<br>'
+        +'注文件数: '+orders.length+'件<br>'
+        +(lines.length?lines.join('<br>')+'<br>':'')
+        +'<strong>合計: '+Number(total).toLocaleString()+'₫</strong>';
+      preview.innerHTML=html;
+      preview.style.display=total>0?'block':'none';
+      // 備考に内訳を自動セット
+      var noteLines=[month+' 注文内訳'];
+      orders.forEach(function(o){
+        var d=o.createdAt&&o.createdAt.toDate?o.createdAt.toDate():null;
+        var dStr=d?(d.getMonth()+1)+'/'+(d.getDate()):'';
+        (o.items||[]).forEach(function(it){
+          noteLines.push((dStr?' ['+dStr+'] ':'')+escPlain(it.name||it.productId||'')+'×'+it.qty+'kg　'+(it.price_btob||it.price||0)*it.qty+'₫');
+        });
+      });
+      noteLines.push('合計: '+Number(total).toLocaleString()+'₫');
+      document.getElementById('inv-note').value=noteLines.join('\n');
+    }).catch(function(e){console.error(e);if(preview)preview.style.display='none';});
+}
+function escPlain(s){return String(s||'').replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});}
+
 function createBtobInvoice(){
   if(!fbDb)return;
   var storeId=(document.getElementById('inv-storeid').value||'').trim();
   var month=(document.getElementById('inv-month').value||'').trim();
   var amount=parseInt(document.getElementById('inv-amount').value||0);
   var note=(document.getElementById('inv-note').value||'').trim();
-  if(!storeId||!month||!amount){alert('店舗ID・月・金額は必須です');return;}
+  var store=_btobStores.find(function(s){return s.id===storeId;})||{};
+  if(!storeId||!month){alert('店舗と月は必須です');return;}
   fbDb.collection('btob_invoices').add({
-    storeId:storeId,month:month,amount:amount,note:note,
+    storeId:storeId,storeName:store.name||store.email||storeId,
+    month:month,amount:amount,note:note,
     status:'unpaid',
     createdAt:firebase.firestore.FieldValue.serverTimestamp()
   }).then(function(){
@@ -845,6 +923,7 @@ function createBtobInvoice(){
     document.getElementById('inv-storeid').value='';
     document.getElementById('inv-amount').value='';
     document.getElementById('inv-note').value='';
+    document.getElementById('inv-calc-preview').style.display='none';
     loadBtobData();
   }).catch(function(){alert('発行に失敗しました');});
 }
@@ -861,15 +940,7 @@ document.addEventListener('DOMContentLoaded',function(){
   var banner=document.getElementById('pwa-banner');
   var dismissed=localStorage.getItem('nny_pwa_banner_dismissed');
   if(banner&&!dismissed&&!window.matchMedia('(display-mode: standalone)').matches){
-    var ua=navigator.userAgent;
-    var isIOS=/iphone|ipad|ipod/i.test(ua)&&!window.MSStream;
-    var isAndroid=/android/i.test(ua);
-    if(isIOS){
-      banner.style.display='block';
-      document.getElementById('pwa-banner-ios').style.display='block';
-    } else if(isAndroid){
-      // Android: beforeinstallpromptイベントで制御
-    }
+    // Android: beforeinstallpromptイベントで制御
   }
   window.addEventListener('beforeinstallprompt',function(e){
     e.preventDefault();
