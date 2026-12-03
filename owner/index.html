@@ -250,6 +250,32 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
       <button class="sub-add-btn" onclick="openAddProduct()">＋ <span id="sub-add-text">品目を追加</span></button>
     </div>
     <div class="card">
+      <div class="card-title"><span class="icon">🚚</span><span>配達周期・希望曜日</span></div>
+      <div class="account-field" style="margin-top:4px;">
+        <label style="font-size:12px;color:#666;font-weight:700;">配達周期</label>
+        <select id="sub-frequency" style="border:1.5px solid #dde3ec;border-radius:8px;padding:8px 10px;font-size:14px;width:100%;background:#fff;" onchange="onSubFieldChange()">
+          <option value="weekly">毎週</option>
+          <option value="biweekly">隔週</option>
+          <option value="monthly">月1回</option>
+        </select>
+      </div>
+      <div class="account-field" style="margin-top:4px;">
+        <label style="font-size:12px;color:#666;font-weight:700;">希望配達曜日</label>
+        <select id="sub-weekday" style="border:1.5px solid #dde3ec;border-radius:8px;padding:8px 10px;font-size:14px;width:100%;background:#fff;" onchange="onSubFieldChange()">
+          <option value="mon">月曜日</option>
+          <option value="tue">火曜日</option>
+          <option value="wed">水曜日</option>
+          <option value="thu">木曜日</option>
+          <option value="fri">金曜日</option>
+          <option value="sat">土曜日</option>
+        </select>
+      </div>
+      <div class="account-field" style="margin-top:4px;">
+        <label style="font-size:12px;color:#666;font-weight:700;">備考・特記事項</label>
+        <textarea id="sub-note" rows="2" style="border:1.5px solid #dde3ec;border-radius:8px;padding:8px 10px;font-size:13px;width:100%;resize:none;" placeholder="配達時間帯の希望など" oninput="onSubFieldChange()"></textarea>
+      </div>
+    </div>
+    <div class="card">
       <div class="card-title"><span class="icon">⏸</span><span id="skip-card-title">次回配送スキップ</span></div>
       <div class="skip-row">
         <span id="skip-label">来月分をスキップする</span>
@@ -835,6 +861,25 @@ function renderSubTab(){
   var skip=CUR_SUB&&CUR_SUB.skip_next;
   document.getElementById("skip-toggle").checked=!!skip;
   renderSkipNote();
+  // 配達周期フィールドを反映
+  if(CUR_SUB){
+    var freqEl=document.getElementById("sub-frequency");
+    var wdEl=document.getElementById("sub-weekday");
+    var noteEl=document.getElementById("sub-note");
+    if(freqEl)freqEl.value=CUR_SUB.frequency||"weekly";
+    if(wdEl)wdEl.value=CUR_SUB.weekday||"mon";
+    if(noteEl)noteEl.value=CUR_SUB.delivery_note||"";
+  }
+}
+
+function onSubFieldChange(){
+  if(!CUR_SUB)CUR_SUB={items:[],skip_next:false};
+  var freqEl=document.getElementById("sub-frequency");
+  var wdEl=document.getElementById("sub-weekday");
+  var noteEl=document.getElementById("sub-note");
+  if(freqEl)CUR_SUB.frequency=freqEl.value;
+  if(wdEl)CUR_SUB.weekday=wdEl.value;
+  if(noteEl)CUR_SUB.delivery_note=noteEl.value;
 }
 
 function renderSkipNote(){
@@ -864,8 +909,19 @@ function toggleSkip(val){
 
 function saveSub(){
   if(!CUR_USER)return;
+  if(!CUR_SUB)CUR_SUB={items:[],skip_next:false};
+  // 配達周期フィールドを取得してから保存
+  var freqEl=document.getElementById("sub-frequency");
+  var wdEl=document.getElementById("sub-weekday");
+  var noteEl=document.getElementById("sub-note");
+  if(freqEl)CUR_SUB.frequency=freqEl.value;
+  if(wdEl)CUR_SUB.weekday=wdEl.value;
+  if(noteEl)CUR_SUB.delivery_note=noteEl.value;
+  CUR_SUB.storeId=CUR_USER.uid;
+  CUR_SUB.storeName=CUR_STORE.name||CUR_USER.email||"";
+  CUR_SUB.updatedAt=firebase.firestore.FieldValue.serverTimestamp();
   showLoading();
-  fbDb.collection("btob_subscriptions").doc(CUR_USER.uid).set(CUR_SUB,{merge:true})
+  fbDb.collection("btob_subscriptions").doc(CUR_USER.uid).set(CUR_SUB)
   .then(function(){hideLoading();showToast(t("sub_saved"));renderHomeTab();})
   .catch(function(e){hideLoading();showToast(t("err_network"));console.error(e);});
 }

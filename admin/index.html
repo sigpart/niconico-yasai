@@ -711,32 +711,59 @@ function switchAdminTab(tab){
     if(btn){btn.style.background=active?'rgba(255,255,255,.18)':'transparent';btn.style.color=active?'#fff':'rgba(255,255,255,.65)';btn.style.borderBottom=active?'3px solid #fff':'3px solid transparent';}
   });
   if(tab==='main'){var el=document.getElementById('admin-screen');if(el)el.scrollTop=0;}
-  if(tab==='btob')loadBtobData();
+  if(tab==='btob'){loadBtobData();}
+  else{if(_btobSubUnsub){_btobSubUnsub();_btobSubUnsub=null;}if(_btobChatUnsub){_btobChatUnsub();_btobChatUnsub=null;}}
 }
 
+var _btobSubUnsub=null;
+var _btobChatUnsub=null;
 function loadBtobData(){
   if(typeof fbDb==='undefined'||!fbDb)return;
-  // BtoB サブスク一覧ロード
-  fbDb.collection('btob_subscriptions').get().then(function(snap){
+  // BtoB サブスク一覧: リアルタイムリスナー
+  if(_btobSubUnsub)_btobSubUnsub();
+  _btobSubUnsub=fbDb.collection('btob_subscriptions').onSnapshot(function(snap){
     var rows=[];
     snap.forEach(function(d){rows.push(Object.assign({id:d.id},d.data()));});
     var el=document.getElementById('btob-orders-list');
     if(!el)return;
     if(!rows.length){el.innerHTML='<p style="color:#888;padding:8px 0;">BtoBサブスクはまだ登録されていません</p>';return;}
+    var freqLabel={'weekly':'毎週','biweekly':'隔週','monthly':'月1回'};
+    var wdLabel={'mon':'月','tue':'火','wed':'水','thu':'木','fri':'金','sat':'土'};
     var html='<table style="width:100%;border-collapse:collapse;font-size:13px;">'
-      +'<tr style="background:#f0f4f8;"><th style="padding:8px;text-align:left;">店舗ID</th><th style="padding:8px;">品目数</th><th style="padding:8px;">スキップ</th></tr>';
+      +'<tr style="background:#f0f4f8;">'
+      +'<th style="padding:8px;text-align:left;">店舗名</th>'
+      +'<th style="padding:8px;">品目数</th>'
+      +'<th style="padding:8px;">周期</th>'
+      +'<th style="padding:8px;">曜日</th>'
+      +'<th style="padding:8px;">スキップ</th>'
+      +'<th style="padding:8px;">備考</th>'
+      +'</tr>';
     rows.forEach(function(r){
-      var items=(r.items||[]).length;
-      var skip=r.skip_next?'<span style="color:#e53e3e;">スキップ</span>':'<span style="color:#1a6b2a;">通常</span>';
-      html+='<tr style="border-bottom:1px solid #eee;"><td style="padding:8px;font-size:11px;word-break:break-all;">'+esc(r.id)+'</td><td style="padding:8px;text-align:center;">'+items+'</td><td style="padding:8px;text-align:center;">'+skip+'</td></tr>';
+      var name=esc(r.storeName||r.id||'');
+      var items=(r.items||[]).map(function(it){return esc(it.productId||'')+'×'+it.qty+'kg';}).join(', ');
+      var itemCount=(r.items||[]).length;
+      var freq=freqLabel[r.frequency||'weekly']||r.frequency||'毎週';
+      var wd=wdLabel[r.weekday||'mon']||r.weekday||'月';
+      var skip=r.skip_next?'<span style="color:#e53e3e;font-weight:700;">スキップ</span>':'<span style="color:#1a6b2a;">通常</span>';
+      var note=esc(r.delivery_note||'');
+      html+='<tr style="border-bottom:1px solid #eee;" title="'+esc(items)+'">'
+        +'<td style="padding:8px;font-weight:700;">'+name+'</td>'
+        +'<td style="padding:8px;text-align:center;">'+itemCount+'品目</td>'
+        +'<td style="padding:8px;text-align:center;">'+freq+'</td>'
+        +'<td style="padding:8px;text-align:center;">'+wd+'曜</td>'
+        +'<td style="padding:8px;text-align:center;">'+skip+'</td>'
+        +'<td style="padding:8px;font-size:11px;color:#666;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+note+'</td>'
+        +'</tr>';
     });
     html+='</table>';
     el.innerHTML=html;
-  }).catch(function(){document.getElementById('btob-orders-list').innerHTML='<p style="color:#e53e3e;">読み込みエラー</p>';});
-  // BtoB チャット受信トレイ
-  fbDb.collection('chats').where('type','==','btob').orderBy('createdAt','desc').limit(50).get().then(function(snap){
+  },function(){document.getElementById('btob-orders-list').innerHTML='<p style="color:#e53e3e;">読み込みエラー</p>';});
+  // BtoB チャット受信トレイ: リアルタイムリスナー
+  if(_btobChatUnsub)_btobChatUnsub();
+  _btobChatUnsub=fbDb.collection('chats').where('type','==','btob').limit(50).onSnapshot(function(snap){
     var msgs=[];
     snap.forEach(function(d){msgs.push(Object.assign({id:d.id},d.data()));});
+    msgs.sort(function(a,b){var ta=(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0);var tb=(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0);return tb-ta;});
     var el=document.getElementById('btob-chat-list');
     if(!el)return;
     if(!msgs.length){el.innerHTML='<p style="color:#888;padding:8px 0;">チャットメッセージはまだありません</p>';return;}
@@ -756,9 +783,9 @@ function loadBtobData(){
       html+='</div>';
     });
     el.innerHTML=html;
-  }).catch(function(){document.getElementById('btob-chat-list').innerHTML='<p style="color:#e53e3e;">読み込みエラー</p>';});
+  },function(){document.getElementById('btob-chat-list').innerHTML='<p style="color:#e53e3e;">読み込みエラー</p>';});
   // BtoB 請求書一覧
-  fbDb.collection('btob_invoices').orderBy('createdAt','desc').limit(30).get().then(function(snap){
+  fbDb.collection('btob_invoices').limit(30).get().then(function(snap){
     var invs=[];
     snap.forEach(function(d){invs.push(Object.assign({id:d.id},d.data()));});
     var el=document.getElementById('btob-invoices-list');
