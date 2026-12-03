@@ -250,9 +250,9 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
       <button class="sub-add-btn" onclick="openAddProduct()">＋ <span id="sub-add-text">品目を追加</span></button>
     </div>
     <div class="card">
-      <div class="card-title"><span class="icon">🚚</span><span>配達周期・希望曜日</span></div>
+      <div class="card-title"><span class="icon">🚚</span><span id="delivery-section-title">配達周期・希望曜日</span></div>
       <div class="account-field" style="margin-top:4px;">
-        <label style="font-size:12px;color:#666;font-weight:700;">配達周期</label>
+        <label id="freq-label" style="font-size:12px;color:#666;font-weight:700;">配達周期</label>
         <select id="sub-frequency" style="border:1.5px solid #dde3ec;border-radius:8px;padding:8px 10px;font-size:14px;width:100%;background:#fff;" onchange="onSubFieldChange()">
           <option value="weekly">毎週</option>
           <option value="biweekly">隔週</option>
@@ -260,7 +260,7 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
         </select>
       </div>
       <div class="account-field" style="margin-top:4px;">
-        <label style="font-size:12px;color:#666;font-weight:700;">希望配達曜日</label>
+        <label id="wd-label" style="font-size:12px;color:#666;font-weight:700;">希望配達曜日</label>
         <select id="sub-weekday" style="border:1.5px solid #dde3ec;border-radius:8px;padding:8px 10px;font-size:14px;width:100%;background:#fff;" onchange="onSubFieldChange()">
           <option value="mon">月曜日</option>
           <option value="tue">火曜日</option>
@@ -271,7 +271,7 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
         </select>
       </div>
       <div class="account-field" style="margin-top:4px;">
-        <label style="font-size:12px;color:#666;font-weight:700;">備考・特記事項</label>
+        <label id="note-label" style="font-size:12px;color:#666;font-weight:700;">備考・特記事項</label>
         <textarea id="sub-note" rows="2" style="border:1.5px solid #dde3ec;border-radius:8px;padding:8px 10px;font-size:13px;width:100%;resize:none;" placeholder="配達時間帯の希望など" oninput="onSubFieldChange()"></textarea>
       </div>
     </div>
@@ -449,7 +449,11 @@ var T={
     loading:"読み込み中...",
     next_del_skip:"スキップ設定中",
     reg_name_label2:"店舗名",
-    next_del_none:"サブスク設定がありません"
+    next_del_none:"サブスク設定がありません",
+    delivery_title:"配達周期・希望曜日",
+    freq_label:"配達周期",wd_label:"希望配達曜日",note_label:"備考・特記事項",note_placeholder:"配達時間帯の希望など",
+    freq_weekly:"毎週",freq_biweekly:"隔週",freq_monthly:"月1回",
+    wd_mon:"月曜日",wd_tue:"火曜日",wd_wed:"水曜日",wd_thu:"木曜日",wd_fri:"金曜日",wd_sat:"土曜日"
   },
   en:{
     login_title:"Business Order Portal",login_subtitle:"For Restaurants & Food Businesses",
@@ -493,7 +497,11 @@ var T={
     loading:"Loading...",
     next_del_skip:"Skip set",
     reg_name_label2:"Store Name",
-    next_del_none:"No subscription set"
+    next_del_none:"No subscription set",
+    delivery_title:"Delivery Schedule",
+    freq_label:"Frequency",wd_label:"Preferred Day",note_label:"Notes",note_placeholder:"Preferred delivery time, etc.",
+    freq_weekly:"Weekly",freq_biweekly:"Bi-weekly",freq_monthly:"Monthly",
+    wd_mon:"Monday",wd_tue:"Tuesday",wd_wed:"Wednesday",wd_thu:"Thursday",wd_fri:"Friday",wd_sat:"Saturday"
   },
   vi:{
     login_title:"Cổng đặt hàng doanh nghiệp",login_subtitle:"Dành cho nhà hàng & doanh nghiệp",
@@ -537,7 +545,11 @@ var T={
     loading:"Đang tải...",
     next_del_skip:"Đã đặt bỏ qua",
     reg_name_label2:"Tên cửa hàng",
-    next_del_none:"Chưa có đặt lịch"
+    next_del_none:"Chưa có đặt lịch",
+    delivery_title:"Lịch giao hàng",
+    freq_label:"Tần suất",wd_label:"Ngày giao hàng mong muốn",note_label:"Ghi chú",note_placeholder:"Khung giờ giao hàng mong muốn…",
+    freq_weekly:"Hàng tuần",freq_biweekly:"2 tuần/lần",freq_monthly:"1 tháng/lần",
+    wd_mon:"Thứ Hai",wd_tue:"Thứ Ba",wd_wed:"Thứ Tư",wd_thu:"Thứ Năm",wd_fri:"Thứ Sáu",wd_sat:"Thứ Bảy"
   }
 };
 
@@ -593,6 +605,33 @@ function applyTranslations(){
   document.getElementById("loading-text").textContent=t("loading");
   var chatTxt=document.getElementById("chat-text");
   if(chatTxt)chatTxt.placeholder=t("msg_placeholder");
+  // 配達周期セクション翻訳
+  var el;
+  el=document.getElementById("delivery-section-title");if(el)el.textContent=t("delivery_title");
+  el=document.getElementById("freq-label");if(el)el.textContent=t("freq_label");
+  el=document.getElementById("wd-label");if(el)el.textContent=t("wd_label");
+  el=document.getElementById("note-label");if(el)el.textContent=t("note_label");
+  var noteEl=document.getElementById("sub-note");if(noteEl)noteEl.placeholder=t("note_placeholder");
+  // 周期セレクトのoptionを動的更新
+  var freqEl=document.getElementById("sub-frequency");
+  if(freqEl){
+    var fv=freqEl.value||"weekly";
+    freqEl.innerHTML='<option value="weekly">'+t("freq_weekly")+'</option>'
+      +'<option value="biweekly">'+t("freq_biweekly")+'</option>'
+      +'<option value="monthly">'+t("freq_monthly")+'</option>';
+    freqEl.value=fv;
+  }
+  var wdEl=document.getElementById("sub-weekday");
+  if(wdEl){
+    var wv=wdEl.value||"mon";
+    wdEl.innerHTML='<option value="mon">'+t("wd_mon")+'</option>'
+      +'<option value="tue">'+t("wd_tue")+'</option>'
+      +'<option value="wed">'+t("wd_wed")+'</option>'
+      +'<option value="thu">'+t("wd_thu")+'</option>'
+      +'<option value="fri">'+t("wd_fri")+'</option>'
+      +'<option value="sat">'+t("wd_sat")+'</option>';
+    wdEl.value=wv;
+  }
   renderSkipNote();
   if(CUR_STORE){renderSubTab();renderHomeTab();renderHistoryTab();renderInvoiceTab();}
 }
