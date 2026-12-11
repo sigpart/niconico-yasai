@@ -778,7 +778,8 @@ function doRegister(){
   var email=(document.getElementById("reg-email").value||"").trim();
   if(!email){document.getElementById("reg-error").textContent="メールアドレスを入力してください";return;}
   showLoading();
-  var tmpPwd="Tmp_"+Date.now()+"_xA9z";
+  var rnd=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
+  var tmpPwd="Tx"+Date.now().toString(36)+"_"+rnd.slice(0,12);
   var continueUrl=location.origin+location.pathname;
   fbAuth.createUserWithEmailAndPassword(email,tmpPwd)
   .then(function(){
@@ -1364,10 +1365,23 @@ function pickChatImage(){
 function sendChatImage(input){
   var file=input.files&&input.files[0];
   if(!file||!CUR_USER)return;
+  // ファイルタイプとサイズを検証（画像のみ、500KB以下）
+  if(!file.type.match(/^image\/(jpeg|png|gif|webp)$/)){
+    showToast("JPEG/PNG/GIF/WebP 形式の画像のみ送信できます");
+    input.value="";return;
+  }
+  if(file.size>500*1024){
+    showToast("画像サイズは500KB以下にしてください");
+    input.value="";return;
+  }
   showLoading();
   var reader=new FileReader();
   reader.onload=function(e){
     var dataUrl=e.target.result;
+    // base64サイズ再確認（Firestoreドキュメント1MB制限）
+    if(dataUrl.length>700*1024){
+      hideLoading();showToast("画像サイズが大きすぎます。圧縮してから送信してください。");input.value="";return;
+    }
     fbDb.collection("chats").add({
       type:"btob",storeId:CUR_USER.uid,storeName:CUR_STORE?CUR_STORE.name||"":"",
       from:"store",imgUrl:dataUrl,text:"",
@@ -1397,7 +1411,14 @@ function saveAccount(){
   CUR_STORE.phone=(document.getElementById("acc-phone").value||"").trim();
   CUR_STORE.address=(document.getElementById("acc-addr").value||"").trim();
   showLoading();
-  fbDb.collection("btob_stores").doc(CUR_USER.uid).set(CUR_STORE,{merge:true})
+  // 更新対象フィールドのみ送信（CUR_STOREオブジェクト全体は送らない）
+  var fields={
+    name:CUR_STORE.name,
+    contact:CUR_STORE.contact,
+    phone:CUR_STORE.phone,
+    address:CUR_STORE.address
+  };
+  fbDb.collection("btob_stores").doc(CUR_USER.uid).set(fields,{merge:true})
   .then(function(){
     hideLoading();showToast(t("acc_saved"));
     document.getElementById("header-store").textContent=CUR_STORE.name||CUR_USER.email||"";
@@ -1414,7 +1435,15 @@ function changePwd(){
   showLoading();
   CUR_USER.updatePassword(p1)
   .then(function(){hideLoading();showToast(t("pwd_changed"));document.getElementById("new-pwd").value="";document.getElementById("new-pwd2").value="";})
-  .catch(function(e){hideLoading();showToast(t("err_login"));console.error(e);});
+  .catch(function(e){
+    hideLoading();
+    if(e&&e.code==="auth/requires-recent-login"){
+      showToast("セキュリティのため再ログインが必要です。一度ログアウトして再度ログインしてください。");
+    }else{
+      showToast(t("err_login"));
+    }
+    console.error(e);
+  });
 }
 
 // ---- HELPERS ----
