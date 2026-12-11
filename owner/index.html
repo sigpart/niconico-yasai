@@ -426,9 +426,9 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
   </div>
 </div>
 
-<!-- ONBOARDING: Step 2 - Store Info -->
-<div id="onboard-store-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;align-items:center;justify-content:center;overflow-y:auto;">
-  <div style="background:#fff;border-radius:16px;padding:28px 24px;width:90%;max-width:400px;position:relative;margin:20px auto;">
+<!-- ONBOARDING: Step 2 - Store Info (独立フルスクリーン) -->
+<div id="onboard-store-screen" style="display:none;flex-direction:column;align-items:center;justify-content:flex-start;min-height:calc(100vh - 56px);padding:24px 20px;overflow-y:auto;">
+  <div class="login-card" style="width:100%;">
     <div style="text-align:center;margin-bottom:16px;">
       <div style="font-size:40px;">🏪</div>
       <h3 style="font-size:17px;font-weight:700;margin-top:8px;color:#1a4b8a;">店舗情報の登録</h3>
@@ -459,9 +459,9 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
   </div>
 </div>
 
-<!-- ONBOARDING: Step 3 - Product Selection -->
-<div id="onboard-products-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;align-items:center;justify-content:center;overflow-y:auto;">
-  <div style="background:#fff;border-radius:16px;padding:28px 24px;width:90%;max-width:400px;position:relative;margin:20px auto;">
+<!-- ONBOARDING: Step 3 - Product Selection (独立フルスクリーン) -->
+<div id="onboard-products-screen" style="display:none;flex-direction:column;align-items:center;justify-content:flex-start;min-height:calc(100vh - 56px);padding:24px 20px;overflow-y:auto;">
+  <div class="login-card" style="width:100%;">
     <div style="text-align:center;margin-bottom:16px;">
       <div style="font-size:40px;">🥗</div>
       <h3 style="font-size:17px;font-weight:700;margin-top:8px;color:#1a4b8a;">必要な野菜を選んでください</h3>
@@ -483,7 +483,7 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
         <span style="font-size:10px;color:#1a4b8a;font-weight:700;">野菜選択</span>
       </div>
     </div>
-    <div id="onboard-product-list" style="max-height:320px;overflow-y:auto;border:1.5px solid #e0e8f4;border-radius:10px;padding:4px;margin-bottom:16px;"></div>
+    <div id="onboard-product-list" style="max-height:340px;overflow-y:auto;border:1.5px solid #e0e8f4;border-radius:10px;padding:4px;margin-bottom:16px;"></div>
     <button class="btn-primary" onclick="saveOnboardingProducts()" style="margin-bottom:10px;">サブスク登録して完了</button>
     <button class="btn-secondary" onclick="skipOnboardingProducts()">スキップして登録完了</button>
   </div>
@@ -502,6 +502,7 @@ var ORDERS_BTOB=[];
 var CHATS=[];
 var fbApp=null,fbDb=null,fbAuth=null;
 var _chatUnsubscribe=null;
+var _manualLogin=false; // 手動ログイン済みフラグ
 
 // ---- TRANSLATIONS ----
 var T={
@@ -741,10 +742,16 @@ function initFirebase(){
     fbAuth=firebase.auth();
     fbAuth.onAuthStateChanged(function(user){
       if(user){
-        CUR_USER=user;
-        loadStoreData(user.uid);
+        if(_manualLogin){
+          CUR_USER=user;
+          loadStoreData(user.uid);
+        }else{
+          // セッション残存 → 強制サインアウトしてログイン画面へ
+          fbAuth.signOut();
+        }
       }else{
         CUR_USER=null;
+        _manualLogin=false;
         showLogin();
       }
     });
@@ -761,9 +768,10 @@ function doLogin(){
   var pwd=(document.getElementById("login-pwd").value||"").trim();
   if(!email||!pwd){setLoginError(t("label_email")+" / "+t("label_pwd"));return;}
   showLoading();
+  _manualLogin=true;
   fbAuth.signInWithEmailAndPassword(email,pwd)
   .then(function(){document.getElementById("login-error").textContent="";})
-  .catch(function(e){hideLoading();setLoginError(t("err_login"));console.error(e);});
+  .catch(function(e){_manualLogin=false;hideLoading();setLoginError(t("err_login"));console.error(e);});
 }
 
 function doRegister(){
@@ -771,9 +779,10 @@ function doRegister(){
   if(!email){document.getElementById("reg-error").textContent="メールアドレスを入力してください";return;}
   showLoading();
   var tmpPwd="Tmp_"+Date.now()+"_xA9z";
+  var continueUrl=location.origin+location.pathname;
   fbAuth.createUserWithEmailAndPassword(email,tmpPwd)
   .then(function(){
-    return fbAuth.sendPasswordResetEmail(email);
+    return fbAuth.sendPasswordResetEmail(email,{url:continueUrl});
   })
   .then(function(){
     return fbAuth.signOut();
@@ -785,7 +794,8 @@ function doRegister(){
   })
   .catch(function(e){
     if(e&&e.code==='auth/email-already-in-use'){
-      fbAuth.sendPasswordResetEmail(email)
+      var continueUrl2=location.origin+location.pathname;
+      fbAuth.sendPasswordResetEmail(email,{url:continueUrl2})
       .then(function(){
         hideLoading();
         closeRegister();
@@ -837,10 +847,8 @@ function showLogin(){
   document.getElementById("tab-bar").style.display="none";
   document.getElementById("chat-input-area").style.display="none";
   document.getElementById("header-store").textContent="";
-  // オンボーディングモーダルを閉じる
-  var om=document.getElementById("onboard-store-modal");if(om)om.style.display="none";
-  var pm=document.getElementById("onboard-products-modal");if(pm)pm.style.display="none";
-  // ログインカードを確実に表示（メール送信画面が残っている場合に対処）
+  var ss=document.getElementById("onboard-store-screen");if(ss)ss.style.display="none";
+  var ps=document.getElementById("onboard-products-screen");if(ps)ps.style.display="none";
   showLoginForm();
   hideLoading();
 }
@@ -851,8 +859,8 @@ function setLoginError(msg){document.getElementById("login-error").textContent=m
 
 // ---- ONBOARDING ----
 function showOnboardingStore(){
-  // ログイン画面を隠さず、モーダルを上に重ねて表示
-  document.getElementById("onboard-store-modal").style.display="flex";
+  document.getElementById("login-screen").style.display="none";
+  document.getElementById("onboard-store-screen").style.display="flex";
 }
 
 function saveOnboardingStore(){
@@ -869,7 +877,7 @@ function saveOnboardingStore(){
     createdAt:firebase.firestore.FieldValue.serverTimestamp()
   }).then(function(){
     hideLoading();
-    document.getElementById("onboard-store-modal").style.display="none";
+    document.getElementById("onboard-store-screen").style.display="none";
     showOnboardingProducts();
   }).catch(function(e){
     hideLoading();
@@ -878,7 +886,7 @@ function saveOnboardingStore(){
 }
 
 function showOnboardingProducts(){
-  document.getElementById("onboard-products-modal").style.display="flex";
+  document.getElementById("onboard-products-screen").style.display="flex";
   var list=document.getElementById("onboard-product-list");
   if(!list)return;
   var html="";
@@ -927,13 +935,13 @@ function saveOnboardingProducts(){
   Promise.all(saves).then(function(){
     CUR_STORE.onboarding_done=true;
     if(items.length>0)CUR_SUB={items:items,skip_next:false};
-    document.getElementById("onboard-products-modal").style.display="none";
+    document.getElementById("onboard-products-screen").style.display="none";
     showMainApp();
     subscribeChat();
   }).catch(function(e){
     hideLoading();
     console.error("[BtoB] saveOnboardingProducts error:",e);
-    document.getElementById("onboard-products-modal").style.display="none";
+    document.getElementById("onboard-products-screen").style.display="none";
     showMainApp();
     subscribeChat();
   });
@@ -944,11 +952,11 @@ function skipOnboardingProducts(){
   fbDb.collection("btob_stores").doc(CUR_USER.uid).set({onboarding_done:true},{merge:true})
   .then(function(){
     CUR_STORE.onboarding_done=true;
-    document.getElementById("onboard-products-modal").style.display="none";
+    document.getElementById("onboard-products-screen").style.display="none";
     showMainApp();
     subscribeChat();
   }).catch(function(){
-    document.getElementById("onboard-products-modal").style.display="none";
+    document.getElementById("onboard-products-screen").style.display="none";
     showMainApp();
     subscribeChat();
   });
