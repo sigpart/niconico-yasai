@@ -190,6 +190,11 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
 <!-- LOGIN SCREEN -->
 <div id="login-screen">
   <div class="login-card" id="login-card-main">
+    <div style="display:flex;justify-content:center;gap:6px;margin-bottom:16px;">
+      <button onclick="setLangAndSave('ja')" id="langbtn-ja" style="background:#1a4b8a;color:#fff;border:none;border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;font-weight:700;">🇯🇵 JP</button>
+      <button onclick="setLangAndSave('en')" id="langbtn-en" style="background:#e5e7eb;color:#333;border:none;border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;">🇬🇧 EN</button>
+      <button onclick="setLangAndSave('vi')" id="langbtn-vi" style="background:#e5e7eb;color:#333;border:none;border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;">🇻🇳 VI</button>
+    </div>
     <div class="login-logo">
       <div class="logo-icon">🥬</div>
       <h2 id="login-title">BtoB発注ポータル</h2>
@@ -658,6 +663,28 @@ function t(key){return (T[CUR_LANG]||T.ja)[key]||key;}
 function setLang(lang){
   CUR_LANG=lang;
   applyTranslations();
+  updateLangButtons(lang);
+}
+
+function setLangAndSave(lang){
+  CUR_LANG=lang;
+  localStorage.setItem("nny_btob_lang",lang);
+  document.getElementById("lang-select").value=lang;
+  applyTranslations();
+  updateLangButtons(lang);
+}
+
+function updateLangButtons(lang){
+  var btns={ja:"langbtn-ja",en:"langbtn-en",vi:"langbtn-vi"};
+  for(var k in btns){
+    var el=document.getElementById(btns[k]);
+    if(!el)continue;
+    if(k===lang){
+      el.style.background="#1a4b8a";el.style.color="#fff";el.style.fontWeight="700";
+    }else{
+      el.style.background="#e5e7eb";el.style.color="#333";el.style.fontWeight="normal";
+    }
+  }
 }
 
 function applyTranslations(){
@@ -1515,6 +1542,7 @@ window.addEventListener("DOMContentLoaded",function(){
     localStorage.setItem("nny_btob_lang",this.value);
   });
   applyTranslations();
+  updateLangButtons(CUR_LANG);
   initFirebase();
 });
 </script>
