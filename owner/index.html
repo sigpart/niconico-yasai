@@ -23,7 +23,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#f0f4f8;color:#222;min-hei
 #app-header{background:#1a4b8a;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.2);}
 #app-header h1{font-size:16px;font-weight:700;letter-spacing:.5px;}
 #header-right{display:flex;align-items:center;gap:8px;}
-#lang-select{background:#2a5fa0;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;-webkit-appearance:none;appearance:none;}
+#lang-select{background:#2a5fa0;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:6px;padding:4px 8px 4px 8px;font-size:12px;cursor:pointer;}
 #lang-select option{background:#1a4b8a;color:#fff;}
 #header-store{font-size:12px;opacity:.85;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 /* ---- LOGIN ---- */
@@ -191,9 +191,9 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
 <div id="login-screen">
   <div class="login-card" id="login-card-main">
     <div style="display:flex;justify-content:center;gap:6px;margin-bottom:16px;">
-      <button onclick="setLangAndSave('ja')" id="langbtn-ja" style="background:#1a4b8a;color:#fff;border:none;border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;font-weight:700;">🇯🇵 JP</button>
-      <button onclick="setLangAndSave('en')" id="langbtn-en" style="background:#e5e7eb;color:#333;border:none;border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;">🇬🇧 EN</button>
-      <button onclick="setLangAndSave('vi')" id="langbtn-vi" style="background:#e5e7eb;color:#333;border:none;border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;">🇻🇳 VI</button>
+      <button type="button" onclick="setLangAndSave('ja')" id="langbtn-ja" style="background:#1a4b8a;color:#fff;border:none;border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;font-weight:700;">🇯🇵 JP</button>
+      <button type="button" onclick="setLangAndSave('en')" id="langbtn-en" style="background:#e5e7eb;color:#333;border:none;border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;">🇬🇧 EN</button>
+      <button type="button" onclick="setLangAndSave('vi')" id="langbtn-vi" style="background:#e5e7eb;color:#333;border:none;border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;">🇻🇳 VI</button>
     </div>
     <div class="login-logo">
       <div class="logo-icon">🥬</div>
@@ -208,10 +208,28 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
       <label id="label-pwd">パスワード</label>
       <input type="password" id="login-pwd" placeholder="••••••••" autocomplete="current-password">
     </div>
-    <button class="btn-primary" id="login-btn" onclick="doLogin()"><span id="login-btn-text">ログイン</span></button>
+    <button type="button" class="btn-primary" id="login-btn" onclick="doLogin()"><span id="login-btn-text">ログイン</span></button>
     <div id="login-error"></div>
+    <div style="text-align:center;margin-top:10px;">
+      <button type="button" id="forgot-link" onclick="showForgotPassword()" style="background:none;border:none;color:#1a4b8a;font-size:13px;cursor:pointer;text-decoration:underline;padding:4px;">パスワードを忘れた方はこちら</button>
+    </div>
     <div class="or-divider">または</div>
-    <button class="btn-secondary" onclick="showRegister()" id="register-link">新規登録（初回のみ）</button>
+    <button type="button" class="btn-secondary" onclick="showRegister()" id="register-link">新規登録（初回のみ）</button>
+  </div>
+  <div class="login-card" id="forgot-pwd-card" style="display:none;">
+    <div style="text-align:center;padding-bottom:12px;">
+      <div style="font-size:36px;">🔑</div>
+      <h3 id="forgot-title" style="font-size:17px;font-weight:700;color:#1a4b8a;margin-top:8px;">パスワードリセット</h3>
+    </div>
+    <p id="forgot-desc" style="font-size:13px;color:#555;margin-bottom:16px;line-height:1.6;">登録したメールアドレスを入力してください。パスワードリセット用のリンクをお送りします。</p>
+    <div class="form-group">
+      <label id="forgot-email-label">メールアドレス</label>
+      <input type="email" id="forgot-email" placeholder="your@restaurant.com" autocomplete="email">
+    </div>
+    <div id="forgot-error" style="color:#e53e3e;font-size:13px;margin-bottom:8px;min-height:18px;"></div>
+    <div id="forgot-success" style="color:#065f46;background:#d1fae5;border-radius:8px;padding:12px;font-size:13px;margin-bottom:12px;display:none;line-height:1.6;"></div>
+    <button type="button" class="btn-primary" id="forgot-btn" onclick="doForgotPassword()">リセットメールを送信</button>
+    <button type="button" class="btn-secondary" id="forgot-back" onclick="showLoginForm()" style="margin-top:10px;">ログイン画面へ戻る</button>
   </div>
   <div class="login-card" id="email-sent-card" style="display:none;">
     <div style="text-align:center;padding:16px 0;">
@@ -571,7 +589,16 @@ var T={
     onboard_contact_label:"担当者名",onboard_phone_label:"電話番号",onboard_addr_label:"配送先住所",
     onboard_next:"次へ：野菜を選ぶ →",
     onboard_veg_title:"必要な野菜を選んでください",onboard_veg_subtitle:"毎月の自動発注リストに登録されます（後から変更可能）",
-    onboard_veg_save:"サブスク登録して完了",onboard_veg_skip:"スキップして登録完了"
+    onboard_veg_save:"サブスク登録して完了",onboard_veg_skip:"スキップして登録完了",
+    forgot_link:"パスワードを忘れた方はこちら",
+    forgot_title:"パスワードリセット",
+    forgot_desc:"登録したメールアドレスを入力してください。パスワードリセット用のリンクをお送りします。",
+    forgot_email_label:"メールアドレス",
+    forgot_btn:"リセットメールを送信",
+    forgot_back:"ログイン画面へ戻る",
+    forgot_sent:"リセットメールを送信しました。受信トレイとスパムフォルダをご確認ください。リンクの有効期限は1時間です。",
+    forgot_notfound:"このメールアドレスは登録されていません。新規登録をお試しください。",
+    forgot_toomany:"リセットメールの送信回数が多すぎます。しばらくしてから再試行してください。"
   },
   en:{
     login_title:"Business Order Portal",login_subtitle:"For Restaurants & Food Businesses",
@@ -632,7 +659,16 @@ var T={
     onboard_contact_label:"Contact Person",onboard_phone_label:"Phone Number",onboard_addr_label:"Delivery Address",
     onboard_next:"Next: Choose Vegetables →",
     onboard_veg_title:"Select the vegetables you need",onboard_veg_subtitle:"Added to your monthly auto-order list (can be changed later)",
-    onboard_veg_save:"Register Subscription & Complete",onboard_veg_skip:"Skip & Complete Registration"
+    onboard_veg_save:"Register Subscription & Complete",onboard_veg_skip:"Skip & Complete Registration",
+    forgot_link:"Forgot your password?",
+    forgot_title:"Reset Password",
+    forgot_desc:"Enter your registered email address. We'll send you a password reset link.",
+    forgot_email_label:"Email Address",
+    forgot_btn:"Send Reset Email",
+    forgot_back:"Back to Login",
+    forgot_sent:"Reset email sent. Please check your inbox and spam folder. The link expires in 1 hour.",
+    forgot_notfound:"This email is not registered. Please sign up.",
+    forgot_toomany:"Too many reset attempts. Please try again later."
   },
   vi:{
     login_title:"Cổng đặt hàng doanh nghiệp",login_subtitle:"Dành cho nhà hàng & doanh nghiệp",
@@ -693,7 +729,16 @@ var T={
     onboard_contact_label:"Người liên hệ",onboard_phone_label:"Số điện thoại",onboard_addr_label:"Địa chỉ giao hàng",
     onboard_next:"Tiếp theo: Chọn rau củ →",
     onboard_veg_title:"Chọn rau củ bạn cần",onboard_veg_subtitle:"Sẽ được thêm vào danh sách đặt hàng tự động hàng tháng (có thể thay đổi sau)",
-    onboard_veg_save:"Đăng ký gói định kỳ & Hoàn tất",onboard_veg_skip:"Bỏ qua & Hoàn tất đăng ký"
+    onboard_veg_save:"Đăng ký gói định kỳ & Hoàn tất",onboard_veg_skip:"Bỏ qua & Hoàn tất đăng ký",
+    forgot_link:"Quên mật khẩu?",
+    forgot_title:"Đặt lại mật khẩu",
+    forgot_desc:"Nhập địa chỉ email đã đăng ký. Chúng tôi sẽ gửi link đặt lại mật khẩu cho bạn.",
+    forgot_email_label:"Địa chỉ email",
+    forgot_btn:"Gửi email đặt lại",
+    forgot_back:"Quay lại đăng nhập",
+    forgot_sent:"Đã gửi email đặt lại. Vui lòng kiểm tra hộp thư đến và thư mục spam. Liên kết có hiệu lực trong 1 giờ.",
+    forgot_notfound:"Email này chưa được đăng ký. Vui lòng đăng ký mới.",
+    forgot_toomany:"Gửi quá nhiều lần. Vui lòng thử lại sau."
   }
 };
 
@@ -731,42 +776,50 @@ function applyTranslations(){
     var key=el.getAttribute("data-t");
     el.textContent=t(key);
   });
-  document.getElementById("login-title").textContent=t("login_title");
-  document.getElementById("login-subtitle").textContent=t("login_subtitle");
-  document.getElementById("label-email").textContent=t("label_email");
-  document.getElementById("label-pwd").textContent=t("label_pwd");
-  document.getElementById("login-btn-text").textContent=t("login_btn");
-  document.getElementById("register-link").textContent=t("register_link");
-  document.getElementById("home-welcome").textContent=t("home_welcome");
-  document.getElementById("stat-sub-label").textContent=t("stat_sub_label");
-  document.getElementById("stat-unpaid-label").textContent=t("stat_unpaid_label");
-  document.getElementById("next-del-title").textContent=t("next_del_title");
-  document.getElementById("recent-orders-title").textContent=t("recent_orders_title");
-  document.getElementById("sub-card-title").textContent=t("sub_card_title");
-  document.getElementById("sub-add-text").textContent=t("sub_add_text");
-  document.getElementById("skip-card-title").textContent=t("skip_card_title");
-  document.getElementById("skip-label").textContent=t("skip_label");
-  document.getElementById("save-sub-btn").textContent=t("save_sub_btn");
-  document.getElementById("history-title").textContent=t("history_title");
-  document.getElementById("invoice-title").textContent=t("invoice_title");
-  document.getElementById("paid-title").textContent=t("paid_title");
-  document.getElementById("chat-title").textContent=t("chat_title");
-  document.getElementById("acc-store-title").textContent=t("acc_store_title");
-  document.getElementById("acc-name-label").textContent=t("acc_name_label");
-  document.getElementById("acc-contact-label").textContent=t("acc_contact_label");
-  document.getElementById("acc-phone-label").textContent=t("acc_phone_label");
-  document.getElementById("acc-addr-label").textContent=t("acc_addr_label");
-  document.getElementById("save-acc-btn").textContent=t("save_acc_btn");
-  document.getElementById("pwd-title").textContent=t("pwd_title");
-  document.getElementById("new-pwd-label").textContent=t("new_pwd_label");
-  document.getElementById("new-pwd2-label").textContent=t("new_pwd2_label");
-  document.getElementById("change-pwd-btn").textContent=t("change_pwd_btn");
-  document.getElementById("logout-btn").textContent=t("logout_btn");
-  document.getElementById("reg-title").textContent=t("reg_title");
-  document.getElementById("reg-btn").textContent=t("reg_btn");
-  document.getElementById("label-email2").textContent=t("label_email");
-  document.getElementById("add-modal-title").textContent=t("add_modal_title");
-  document.getElementById("loading-text").textContent=t("loading");
+  var e;
+  e=document.getElementById("login-title");if(e)e.textContent=t("login_title");
+  e=document.getElementById("login-subtitle");if(e)e.textContent=t("login_subtitle");
+  e=document.getElementById("label-email");if(e)e.textContent=t("label_email");
+  e=document.getElementById("label-pwd");if(e)e.textContent=t("label_pwd");
+  e=document.getElementById("login-btn-text");if(e)e.textContent=t("login_btn");
+  e=document.getElementById("register-link");if(e)e.textContent=t("register_link");
+  e=document.getElementById("forgot-link");if(e)e.textContent=t("forgot_link");
+  e=document.getElementById("home-welcome");if(e)e.textContent=t("home_welcome");
+  e=document.getElementById("stat-sub-label");if(e)e.textContent=t("stat_sub_label");
+  e=document.getElementById("stat-unpaid-label");if(e)e.textContent=t("stat_unpaid_label");
+  e=document.getElementById("next-del-title");if(e)e.textContent=t("next_del_title");
+  e=document.getElementById("recent-orders-title");if(e)e.textContent=t("recent_orders_title");
+  e=document.getElementById("sub-card-title");if(e)e.textContent=t("sub_card_title");
+  e=document.getElementById("sub-add-text");if(e)e.textContent=t("sub_add_text");
+  e=document.getElementById("skip-card-title");if(e)e.textContent=t("skip_card_title");
+  e=document.getElementById("skip-label");if(e)e.textContent=t("skip_label");
+  e=document.getElementById("save-sub-btn");if(e)e.textContent=t("save_sub_btn");
+  e=document.getElementById("history-title");if(e)e.textContent=t("history_title");
+  e=document.getElementById("invoice-title");if(e)e.textContent=t("invoice_title");
+  e=document.getElementById("paid-title");if(e)e.textContent=t("paid_title");
+  e=document.getElementById("chat-title");if(e)e.textContent=t("chat_title");
+  e=document.getElementById("acc-store-title");if(e)e.textContent=t("acc_store_title");
+  e=document.getElementById("acc-name-label");if(e)e.textContent=t("acc_name_label");
+  e=document.getElementById("acc-contact-label");if(e)e.textContent=t("acc_contact_label");
+  e=document.getElementById("acc-phone-label");if(e)e.textContent=t("acc_phone_label");
+  e=document.getElementById("acc-addr-label");if(e)e.textContent=t("acc_addr_label");
+  e=document.getElementById("save-acc-btn");if(e)e.textContent=t("save_acc_btn");
+  e=document.getElementById("pwd-title");if(e)e.textContent=t("pwd_title");
+  e=document.getElementById("new-pwd-label");if(e)e.textContent=t("new_pwd_label");
+  e=document.getElementById("new-pwd2-label");if(e)e.textContent=t("new_pwd2_label");
+  e=document.getElementById("change-pwd-btn");if(e)e.textContent=t("change_pwd_btn");
+  e=document.getElementById("logout-btn");if(e)e.textContent=t("logout_btn");
+  e=document.getElementById("reg-title");if(e)e.textContent=t("reg_title");
+  e=document.getElementById("reg-btn");if(e)e.textContent=t("reg_btn");
+  e=document.getElementById("label-email2");if(e)e.textContent=t("label_email");
+  e=document.getElementById("add-modal-title");if(e)e.textContent=t("add_modal_title");
+  e=document.getElementById("loading-text");if(e)e.textContent=t("loading");
+  // パスワードリセットカード
+  e=document.getElementById("forgot-title");if(e)e.textContent=t("forgot_title");
+  e=document.getElementById("forgot-desc");if(e)e.textContent=t("forgot_desc");
+  e=document.getElementById("forgot-email-label");if(e)e.textContent=t("forgot_email_label");
+  e=document.getElementById("forgot-btn");if(e)e.textContent=t("forgot_btn");
+  e=document.getElementById("forgot-back");if(e)e.textContent=t("forgot_back");
   // 登録モーダル
   var el2;
   el2=document.getElementById("reg-subtitle");if(el2)el2.textContent=t("reg_subtitle");
@@ -939,8 +992,56 @@ function showEmailSentScreen(email){
 function showLoginForm(){
   var sent=document.getElementById("email-sent-card");
   if(sent)sent.style.display="none";
+  var fpwd=document.getElementById("forgot-pwd-card");
+  if(fpwd)fpwd.style.display="none";
   var card=document.getElementById("login-card-main");
   if(card)card.style.display="block";
+}
+
+function showForgotPassword(){
+  var card=document.getElementById("login-card-main");
+  if(card)card.style.display="none";
+  var sent=document.getElementById("email-sent-card");
+  if(sent)sent.style.display="none";
+  var fpwd=document.getElementById("forgot-pwd-card");
+  if(fpwd){
+    fpwd.style.display="block";
+    var ferr=document.getElementById("forgot-error");if(ferr)ferr.textContent="";
+    var fsuc=document.getElementById("forgot-success");if(fsuc)fsuc.style.display="none";
+    var finput=document.getElementById("forgot-email");if(finput)finput.value="";
+  }
+}
+
+function doForgotPassword(){
+  var email=(document.getElementById("forgot-email").value||"").trim();
+  var ferr=document.getElementById("forgot-error");
+  var fsuc=document.getElementById("forgot-success");
+  if(!email){if(ferr)ferr.textContent=t("forgot_email_label")+" "+t("label_email");return;}
+  if(ferr)ferr.textContent="";
+  if(fsuc)fsuc.style.display="none";
+  showLoading();
+  var continueUrl=location.origin+location.pathname;
+  fbAuth.sendPasswordResetEmail(email,{url:continueUrl})
+  .then(function(){
+    hideLoading();
+    if(fsuc){
+      fsuc.textContent=t("forgot_sent");
+      fsuc.style.display="block";
+    }
+    var fbtn=document.getElementById("forgot-btn");if(fbtn)fbtn.disabled=true;
+  })
+  .catch(function(e){
+    hideLoading();
+    var msg=t("err_network");
+    if(e&&e.code){
+      if(e.code==='auth/user-not-found')msg=t("forgot_notfound");
+      else if(e.code==='auth/invalid-email')msg='メールアドレスの形式が正しくありません';
+      else if(e.code==='auth/too-many-requests')msg=t("forgot_toomany");
+      else msg=e.message||msg;
+    }
+    if(ferr)ferr.textContent=msg;
+    console.error(e);
+  });
 }
 
 function doLogout(){
