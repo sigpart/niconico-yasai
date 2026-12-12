@@ -216,15 +216,15 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
   <div class="login-card" id="email-sent-card" style="display:none;">
     <div style="text-align:center;padding:16px 0;">
       <div style="font-size:48px;">📧</div>
-      <h3 style="font-size:18px;font-weight:700;color:#1a4b8a;margin-top:12px;">メールを送信しました</h3>
+      <h3 id="email-sent-title" style="font-size:18px;font-weight:700;color:#1a4b8a;margin-top:12px;">メールを送信しました</h3>
       <p style="font-size:13px;color:#555;margin-top:12px;line-height:1.6;" id="email-sent-msg">パスワード設定用のリンクをお送りしました。</p>
       <div style="background:#f0f7ff;border-radius:10px;padding:14px;margin:16px 0;font-size:13px;color:#1e40af;text-align:left;line-height:2;">
-        <p>① 受信トレイを確認</p>
-        <p>② 「パスワードをリセット」をクリック</p>
-        <p>③ 新しいパスワードを設定</p>
-        <p>④ このページに戻ってログイン</p>
+        <p id="email-sent-step1">① 受信トレイを確認</p>
+        <p id="email-sent-step2">② 「パスワードをリセット」をクリック</p>
+        <p id="email-sent-step3">③ 新しいパスワードを設定</p>
+        <p id="email-sent-step4">④ このページに戻ってログイン</p>
       </div>
-      <button class="btn-primary" onclick="showLoginForm()">ログイン画面へ戻る</button>
+      <button class="btn-primary" id="email-sent-back" onclick="showLoginForm()">ログイン画面へ戻る</button>
     </div>
   </div>
 </div>
@@ -407,22 +407,22 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
     <div style="text-align:center;margin-bottom:16px;">
       <div style="font-size:40px;">🥬</div>
       <h3 id="reg-title" style="font-size:17px;font-weight:700;margin-top:8px;color:#1a4b8a;">新規店舗登録</h3>
-      <p style="font-size:12px;color:#888;margin-top:4px;">メールアドレスにパスワード設定リンクをお送りします</p>
+      <p id="reg-subtitle" style="font-size:12px;color:#888;margin-top:4px;">メールアドレスにパスワード設定リンクをお送りします</p>
     </div>
     <div style="display:flex;justify-content:center;align-items:flex-start;gap:0;margin-bottom:20px;">
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
         <div style="width:28px;height:28px;border-radius:50%;background:#1a4b8a;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">1</div>
-        <span style="font-size:10px;color:#1a4b8a;font-weight:700;">メール</span>
+        <span id="reg-step-email" style="font-size:10px;color:#1a4b8a;font-weight:700;">メール</span>
       </div>
       <div style="flex:1;height:2px;background:#e0e0e0;margin-top:14px;min-width:30px;"></div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
         <div style="width:28px;height:28px;border-radius:50%;background:#e0e0e0;color:#999;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">2</div>
-        <span style="font-size:10px;color:#999;">店舗情報</span>
+        <span id="reg-step-store" style="font-size:10px;color:#999;">店舗情報</span>
       </div>
       <div style="flex:1;height:2px;background:#e0e0e0;margin-top:14px;min-width:30px;"></div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
         <div style="width:28px;height:28px;border-radius:50%;background:#e0e0e0;color:#999;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">3</div>
-        <span style="font-size:10px;color:#999;">野菜選択</span>
+        <span id="reg-step-veg" style="font-size:10px;color:#999;">野菜選択</span>
       </div>
     </div>
     <div class="form-group"><label id="label-email2">メールアドレス</label><input type="email" id="reg-email" placeholder="your@restaurant.com" autocomplete="email"></div>
@@ -436,8 +436,8 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
   <div class="login-card" style="width:100%;">
     <div style="text-align:center;margin-bottom:16px;">
       <div style="font-size:40px;">🏪</div>
-      <h3 style="font-size:17px;font-weight:700;margin-top:8px;color:#1a4b8a;">店舗情報の登録</h3>
-      <p style="font-size:12px;color:#888;margin-top:4px;">配送に必要な情報を入力してください</p>
+      <h3 id="onboard-store-title" style="font-size:17px;font-weight:700;margin-top:8px;color:#1a4b8a;">店舗情報の登録</h3>
+      <p id="onboard-store-subtitle" style="font-size:12px;color:#888;margin-top:4px;">配送に必要な情報を入力してください</p>
     </div>
     <div style="display:flex;justify-content:center;align-items:flex-start;gap:0;margin-bottom:20px;">
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
@@ -455,11 +455,11 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
         <span style="font-size:10px;color:#999;">野菜選択</span>
       </div>
     </div>
-    <div class="form-group"><label>店舗名 <span style="color:#e53e3e;">*</span></label><input type="text" id="onboard-name" placeholder="例：Nhà hàng Yamada"></div>
-    <div class="form-group"><label>担当者名</label><input type="text" id="onboard-contact" placeholder="例：山田 太郎"></div>
-    <div class="form-group"><label>電話番号</label><input type="tel" id="onboard-phone" placeholder="例：090-1234-5678"></div>
-    <div class="form-group"><label>配送先住所</label><textarea id="onboard-addr" rows="2" style="width:100%;border:1.5px solid #dde3ec;border-radius:8px;padding:10px;font-size:14px;resize:none;" placeholder="例：Quận Hoàn Kiếm, Hà Nội"></textarea></div>
-    <button class="btn-primary" onclick="saveOnboardingStore()" style="margin-top:8px;">次へ：野菜を選ぶ →</button>
+    <div class="form-group"><label id="onboard-name-label">店舗名 <span style="color:#e53e3e;">*</span></label><input type="text" id="onboard-name" placeholder="例：Nhà hàng Yamada"></div>
+    <div class="form-group"><label id="onboard-contact-label">担当者名</label><input type="text" id="onboard-contact" placeholder="例：山田 太郎"></div>
+    <div class="form-group"><label id="onboard-phone-label">電話番号</label><input type="tel" id="onboard-phone" placeholder="例：090-1234-5678"></div>
+    <div class="form-group"><label id="onboard-addr-label">配送先住所</label><textarea id="onboard-addr" rows="2" style="width:100%;border:1.5px solid #dde3ec;border-radius:8px;padding:10px;font-size:14px;resize:none;" placeholder="例：Quận Hoàn Kiếm, Hà Nội"></textarea></div>
+    <button class="btn-primary" id="onboard-next-btn" onclick="saveOnboardingStore()" style="margin-top:8px;">次へ：野菜を選ぶ →</button>
     <div id="onboard-store-error" style="color:#e53e3e;font-size:13px;text-align:center;margin-top:10px;"></div>
   </div>
 </div>
@@ -469,28 +469,28 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
   <div class="login-card" style="width:100%;">
     <div style="text-align:center;margin-bottom:16px;">
       <div style="font-size:40px;">🥗</div>
-      <h3 style="font-size:17px;font-weight:700;margin-top:8px;color:#1a4b8a;">必要な野菜を選んでください</h3>
-      <p style="font-size:12px;color:#888;margin-top:4px;">毎月の自動発注リストに登録されます（後から変更可能）</p>
+      <h3 id="onboard-veg-title" style="font-size:17px;font-weight:700;margin-top:8px;color:#1a4b8a;">必要な野菜を選んでください</h3>
+      <p id="onboard-veg-subtitle" style="font-size:12px;color:#888;margin-top:4px;">毎月の自動発注リストに登録されます（後から変更可能）</p>
     </div>
     <div style="display:flex;justify-content:center;align-items:flex-start;gap:0;margin-bottom:20px;">
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
         <div style="width:28px;height:28px;border-radius:50%;background:#22c55e;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;">✓</div>
-        <span style="font-size:10px;color:#22c55e;">メール</span>
+        <span id="onboard-veg-step-email" style="font-size:10px;color:#22c55e;">メール</span>
       </div>
       <div style="flex:1;height:2px;background:#22c55e;margin-top:14px;min-width:30px;"></div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
         <div style="width:28px;height:28px;border-radius:50%;background:#22c55e;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;">✓</div>
-        <span style="font-size:10px;color:#22c55e;">店舗情報</span>
+        <span id="onboard-veg-step-store" style="font-size:10px;color:#22c55e;">店舗情報</span>
       </div>
       <div style="flex:1;height:2px;background:#22c55e;margin-top:14px;min-width:30px;"></div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
         <div style="width:28px;height:28px;border-radius:50%;background:#1a4b8a;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">3</div>
-        <span style="font-size:10px;color:#1a4b8a;font-weight:700;">野菜選択</span>
+        <span id="onboard-veg-step-veg" style="font-size:10px;color:#1a4b8a;font-weight:700;">野菜選択</span>
       </div>
     </div>
     <div id="onboard-product-list" style="max-height:340px;overflow-y:auto;border:1.5px solid #e0e8f4;border-radius:10px;padding:4px;margin-bottom:16px;"></div>
-    <button class="btn-primary" onclick="saveOnboardingProducts()" style="margin-bottom:10px;">サブスク登録して完了</button>
-    <button class="btn-secondary" onclick="skipOnboardingProducts()">スキップして登録完了</button>
+    <button class="btn-primary" id="onboard-veg-save-btn" onclick="saveOnboardingProducts()" style="margin-bottom:10px;">サブスク登録して完了</button>
+    <button class="btn-secondary" id="onboard-veg-skip-btn" onclick="skipOnboardingProducts()">スキップして登録完了</button>
   </div>
 </div>
 
@@ -558,7 +558,20 @@ var T={
     delivery_title:"配達周期・希望曜日",
     freq_label:"配達周期",wd_label:"希望配達曜日",note_label:"備考・特記事項",note_placeholder:"配達時間帯の希望など",
     freq_weekly:"毎週",freq_biweekly:"隔週",freq_monthly:"月1回",
-    wd_mon:"月曜日",wd_tue:"火曜日",wd_wed:"水曜日",wd_thu:"木曜日",wd_fri:"金曜日",wd_sat:"土曜日"
+    wd_mon:"月曜日",wd_tue:"火曜日",wd_wed:"水曜日",wd_thu:"木曜日",wd_fri:"金曜日",wd_sat:"土曜日",
+    reg_subtitle:"メールアドレスにパスワード設定リンクをお送りします",
+    reg_step_email:"メール",reg_step_store:"店舗情報",reg_step_veg:"野菜選択",
+    email_sent_title:"メールを送信しました",
+    email_sent_msg_tmpl:"にパスワード設定用のリンクを送信しました。メールを確認してパスワードを設定後、このページに戻ってログインしてください。",
+    email_sent_step1:"① 受信トレイを確認",email_sent_step2:"② 「パスワードをリセット」をクリック",
+    email_sent_step3:"③ 新しいパスワードを設定",email_sent_step4:"④ このページに戻ってログイン",
+    email_sent_back:"ログイン画面へ戻る",
+    onboard_store_title:"店舗情報の登録",onboard_store_subtitle:"配送に必要な情報を入力してください",
+    onboard_name_label:"店舗名",onboard_name_req:"店舗名は必須です",
+    onboard_contact_label:"担当者名",onboard_phone_label:"電話番号",onboard_addr_label:"配送先住所",
+    onboard_next:"次へ：野菜を選ぶ →",
+    onboard_veg_title:"必要な野菜を選んでください",onboard_veg_subtitle:"毎月の自動発注リストに登録されます（後から変更可能）",
+    onboard_veg_save:"サブスク登録して完了",onboard_veg_skip:"スキップして登録完了"
   },
   en:{
     login_title:"Business Order Portal",login_subtitle:"For Restaurants & Food Businesses",
@@ -606,7 +619,20 @@ var T={
     delivery_title:"Delivery Schedule",
     freq_label:"Frequency",wd_label:"Preferred Day",note_label:"Notes",note_placeholder:"Preferred delivery time, etc.",
     freq_weekly:"Weekly",freq_biweekly:"Bi-weekly",freq_monthly:"Monthly",
-    wd_mon:"Monday",wd_tue:"Tuesday",wd_wed:"Wednesday",wd_thu:"Thursday",wd_fri:"Friday",wd_sat:"Saturday"
+    wd_mon:"Monday",wd_tue:"Tuesday",wd_wed:"Wednesday",wd_thu:"Thursday",wd_fri:"Friday",wd_sat:"Saturday",
+    reg_subtitle:"We'll send a password setup link to your email",
+    reg_step_email:"Email",reg_step_store:"Store Info",reg_step_veg:"Vegetables",
+    email_sent_title:"Email Sent",
+    email_sent_msg_tmpl:" — A password setup link has been sent. Please check your email, set your password, then return here to log in.",
+    email_sent_step1:"① Check your inbox",email_sent_step2:"② Click \"Reset Password\"",
+    email_sent_step3:"③ Set your new password",email_sent_step4:"④ Return here and log in",
+    email_sent_back:"Back to Login",
+    onboard_store_title:"Store Registration",onboard_store_subtitle:"Please enter your delivery information",
+    onboard_name_label:"Store Name",onboard_name_req:"Store name is required",
+    onboard_contact_label:"Contact Person",onboard_phone_label:"Phone Number",onboard_addr_label:"Delivery Address",
+    onboard_next:"Next: Choose Vegetables →",
+    onboard_veg_title:"Select the vegetables you need",onboard_veg_subtitle:"Added to your monthly auto-order list (can be changed later)",
+    onboard_veg_save:"Register Subscription & Complete",onboard_veg_skip:"Skip & Complete Registration"
   },
   vi:{
     login_title:"Cổng đặt hàng doanh nghiệp",login_subtitle:"Dành cho nhà hàng & doanh nghiệp",
@@ -654,7 +680,20 @@ var T={
     delivery_title:"Lịch giao hàng",
     freq_label:"Tần suất",wd_label:"Ngày giao hàng mong muốn",note_label:"Ghi chú",note_placeholder:"Khung giờ giao hàng mong muốn…",
     freq_weekly:"Hàng tuần",freq_biweekly:"2 tuần/lần",freq_monthly:"1 tháng/lần",
-    wd_mon:"Thứ Hai",wd_tue:"Thứ Ba",wd_wed:"Thứ Tư",wd_thu:"Thứ Năm",wd_fri:"Thứ Sáu",wd_sat:"Thứ Bảy"
+    wd_mon:"Thứ Hai",wd_tue:"Thứ Ba",wd_wed:"Thứ Tư",wd_thu:"Thứ Năm",wd_fri:"Thứ Sáu",wd_sat:"Thứ Bảy",
+    reg_subtitle:"Chúng tôi sẽ gửi link đặt mật khẩu đến email của bạn",
+    reg_step_email:"Email",reg_step_store:"Cửa hàng",reg_step_veg:"Rau củ",
+    email_sent_title:"Đã gửi email",
+    email_sent_msg_tmpl:" — Link đặt mật khẩu đã được gửi. Vui lòng kiểm tra email, đặt mật khẩu rồi quay lại đây để đăng nhập.",
+    email_sent_step1:"① Kiểm tra hộp thư đến",email_sent_step2:"② Nhấn \"Đặt lại mật khẩu\"",
+    email_sent_step3:"③ Đặt mật khẩu mới",email_sent_step4:"④ Quay lại đây và đăng nhập",
+    email_sent_back:"Quay lại trang đăng nhập",
+    onboard_store_title:"Đăng ký cửa hàng",onboard_store_subtitle:"Vui lòng nhập thông tin giao hàng",
+    onboard_name_label:"Tên cửa hàng",onboard_name_req:"Tên cửa hàng là bắt buộc",
+    onboard_contact_label:"Người liên hệ",onboard_phone_label:"Số điện thoại",onboard_addr_label:"Địa chỉ giao hàng",
+    onboard_next:"Tiếp theo: Chọn rau củ →",
+    onboard_veg_title:"Chọn rau củ bạn cần",onboard_veg_subtitle:"Sẽ được thêm vào danh sách đặt hàng tự động hàng tháng (có thể thay đổi sau)",
+    onboard_veg_save:"Đăng ký gói định kỳ & Hoàn tất",onboard_veg_skip:"Bỏ qua & Hoàn tất đăng ký"
   }
 };
 
@@ -728,6 +767,35 @@ function applyTranslations(){
   document.getElementById("label-email2").textContent=t("label_email");
   document.getElementById("add-modal-title").textContent=t("add_modal_title");
   document.getElementById("loading-text").textContent=t("loading");
+  // 登録モーダル
+  var el2;
+  el2=document.getElementById("reg-subtitle");if(el2)el2.textContent=t("reg_subtitle");
+  el2=document.getElementById("reg-step-email");if(el2)el2.textContent=t("reg_step_email");
+  el2=document.getElementById("reg-step-store");if(el2)el2.textContent=t("reg_step_store");
+  el2=document.getElementById("reg-step-veg");if(el2)el2.textContent=t("reg_step_veg");
+  // メール送信済み画面
+  el2=document.getElementById("email-sent-title");if(el2)el2.textContent=t("email_sent_title");
+  el2=document.getElementById("email-sent-step1");if(el2)el2.textContent=t("email_sent_step1");
+  el2=document.getElementById("email-sent-step2");if(el2)el2.textContent=t("email_sent_step2");
+  el2=document.getElementById("email-sent-step3");if(el2)el2.textContent=t("email_sent_step3");
+  el2=document.getElementById("email-sent-step4");if(el2)el2.textContent=t("email_sent_step4");
+  el2=document.getElementById("email-sent-back");if(el2)el2.textContent=t("email_sent_back");
+  // オンボーディング：店舗情報
+  el2=document.getElementById("onboard-store-title");if(el2)el2.textContent=t("onboard_store_title");
+  el2=document.getElementById("onboard-store-subtitle");if(el2)el2.textContent=t("onboard_store_subtitle");
+  el2=document.getElementById("onboard-name-label");if(el2)el2.innerHTML=t("onboard_name_label")+' <span style="color:#e53e3e;">*</span>';
+  el2=document.getElementById("onboard-contact-label");if(el2)el2.textContent=t("onboard_contact_label");
+  el2=document.getElementById("onboard-phone-label");if(el2)el2.textContent=t("onboard_phone_label");
+  el2=document.getElementById("onboard-addr-label");if(el2)el2.textContent=t("onboard_addr_label");
+  el2=document.getElementById("onboard-next-btn");if(el2)el2.textContent=t("onboard_next");
+  // オンボーディング：野菜選択
+  el2=document.getElementById("onboard-veg-title");if(el2)el2.textContent=t("onboard_veg_title");
+  el2=document.getElementById("onboard-veg-subtitle");if(el2)el2.textContent=t("onboard_veg_subtitle");
+  el2=document.getElementById("onboard-veg-step-email");if(el2)el2.textContent=t("reg_step_email");
+  el2=document.getElementById("onboard-veg-step-store");if(el2)el2.textContent=t("reg_step_store");
+  el2=document.getElementById("onboard-veg-step-veg");if(el2)el2.textContent=t("reg_step_veg");
+  el2=document.getElementById("onboard-veg-save-btn");if(el2)el2.textContent=t("onboard_veg_save");
+  el2=document.getElementById("onboard-veg-skip-btn");if(el2)el2.textContent=t("onboard_veg_skip");
   var chatTxt=document.getElementById("chat-text");
   if(chatTxt)chatTxt.placeholder=t("msg_placeholder");
   // 配達周期セクション翻訳
@@ -907,7 +975,7 @@ function saveOnboardingStore(){
   var contact=(document.getElementById("onboard-contact").value||"").trim();
   var phone=(document.getElementById("onboard-phone").value||"").trim();
   var addr=(document.getElementById("onboard-addr").value||"").trim();
-  if(!name){document.getElementById("onboard-store-error").textContent="店舗名は必須です";return;}
+  if(!name){document.getElementById("onboard-store-error").textContent=t("onboard_name_req");return;}
   showLoading();
   CUR_STORE.name=name;CUR_STORE.contact=contact;CUR_STORE.phone=phone;CUR_STORE.address=addr;
   fbDb.collection("btob_stores").doc(CUR_USER.uid).set({
