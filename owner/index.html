@@ -503,6 +503,7 @@ var CHATS=[];
 var fbApp=null,fbDb=null,fbAuth=null;
 var _chatUnsubscribe=null;
 var _manualLogin=false; // 手動ログイン済みフラグ
+var _registering=false; // 新規登録処理中フラグ（onAuthStateChangedの干渉を防ぐ）
 
 // ---- TRANSLATIONS ----
 var T={
@@ -745,14 +746,18 @@ function initFirebase(){
         if(_manualLogin){
           CUR_USER=user;
           loadStoreData(user.uid);
-        }else{
-          // セッション残存 → 強制サインアウトしてログイン画面へ
+        }else if(!_registering){
+          // セッション残存 → 強制サインアウトしてログイン画面へ（登録処理中は除く）
           fbAuth.signOut();
         }
+        // _registering=true の場合は登録フローが自分でsignOutするので何もしない
       }else{
         CUR_USER=null;
         _manualLogin=false;
-        showLogin();
+        if(!_registering){
+          // 登録処理中のsignOut完了時はshowLogin()しない（showEmailSentScreenが担う）
+          showLogin();
+        }
       }
     });
   }catch(e){
@@ -778,6 +783,7 @@ function doRegister(){
   var email=(document.getElementById("reg-email").value||"").trim();
   if(!email){document.getElementById("reg-error").textContent="メールアドレスを入力してください";return;}
   showLoading();
+  _registering=true; // onAuthStateChangedの干渉を防ぐ
   var rnd=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
   var tmpPwd="Tx"+Date.now().toString(36)+"_"+rnd.slice(0,12);
   var continueUrl=location.origin+location.pathname;
@@ -789,6 +795,7 @@ function doRegister(){
     return fbAuth.signOut();
   })
   .then(function(){
+    _registering=false;
     hideLoading();
     closeRegister();
     showEmailSentScreen(email);
@@ -798,16 +805,19 @@ function doRegister(){
       var continueUrl2=location.origin+location.pathname;
       fbAuth.sendPasswordResetEmail(email,{url:continueUrl2})
       .then(function(){
+        _registering=false;
         hideLoading();
         closeRegister();
         showEmailSentScreen(email);
       })
       .catch(function(e2){
+        _registering=false;
         hideLoading();
         document.getElementById("reg-error").textContent=e2.message||t("err_register");
       });
       return;
     }
+    _registering=false;
     hideLoading();
     var msg=t("err_register");
     if(e&&e.code){
