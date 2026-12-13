@@ -937,7 +937,11 @@ function doRegister(){
   var continueUrl=location.origin+location.pathname;
   fbAuth.createUserWithEmailAndPassword(email,tmpPwd)
   .then(function(){
-    return fbAuth.sendPasswordResetEmail(email,{url:continueUrl});
+    return fbAuth.sendPasswordResetEmail(email,{url:continueUrl})
+      .catch(function(e){
+        if(e&&e.code==='auth/unauthorized-continue-uri'){return fbAuth.sendPasswordResetEmail(email);}
+        throw e;
+      });
   })
   .then(function(){
     return fbAuth.signOut();
@@ -952,6 +956,10 @@ function doRegister(){
     if(e&&e.code==='auth/email-already-in-use'){
       var continueUrl2=location.origin+location.pathname;
       fbAuth.sendPasswordResetEmail(email,{url:continueUrl2})
+      .catch(function(e){
+        if(e&&e.code==='auth/unauthorized-continue-uri'){return fbAuth.sendPasswordResetEmail(email);}
+        throw e;
+      })
       .then(function(){
         _registering=false;
         hideLoading();
@@ -1022,6 +1030,12 @@ function doForgotPassword(){
   showLoading();
   var continueUrl=location.origin+location.pathname;
   fbAuth.sendPasswordResetEmail(email,{url:continueUrl})
+  .catch(function(e){
+    if(e&&e.code==='auth/unauthorized-continue-uri'){
+      return fbAuth.sendPasswordResetEmail(email);
+    }
+    throw e;
+  })
   .then(function(){
     hideLoading();
     if(fsuc){
