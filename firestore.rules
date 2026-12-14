@@ -106,19 +106,20 @@ service cloud.firestore {
       allow create, update, delete: if request.auth != null && request.auth.token.email != null;
     }
 
-    // チャット（BtoC・BtoB共通フラットコレクション）
-    // create/update: 匿名含む認証済みユーザー（本人 or 管理者）
-    // read: 本人（storeId一致 or uid一致）または管理者（メール認証）
-    // delete: 管理者のみ
+    // チャット（BtoB フラットコレクション）
+    // read/list: 管理者（メール認証）またはstoreIdが一致するユーザー
+    //   ※ rules_version='2' により where('storeId','==',uid) クエリは storeId一致条件で許可される
+    // create: 匿名含む認証済みユーザー
+    // update/delete: 管理者またはstoreId一致
     match /chats/{chatId} {
       allow create: if request.auth != null;
       allow update: if request.auth != null && (
         request.auth.token.email != null ||
-        (resource != null && resource.data.storeId == request.auth.uid)
+        resource.data.storeId == request.auth.uid
       );
       allow read: if request.auth != null && (
         request.auth.token.email != null ||
-        (resource != null && resource.data.storeId == request.auth.uid)
+        resource.data.storeId == request.auth.uid
       );
       allow delete: if request.auth != null && request.auth.token.email != null;
     }
