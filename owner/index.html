@@ -748,6 +748,7 @@ function setLang(lang){
   CUR_LANG=lang;
   applyTranslations();
   updateLangButtons(lang);
+  if(CUR_USER){renderHomeTab();renderSubTab();renderHistoryTab();renderInvoiceTab();}
 }
 
 function setLangAndSave(lang){
@@ -756,6 +757,7 @@ function setLangAndSave(lang){
   document.getElementById("lang-select").value=lang;
   applyTranslations();
   updateLangButtons(lang);
+  if(CUR_USER){renderHomeTab();renderSubTab();renderHistoryTab();renderInvoiceTab();}
 }
 
 function updateLangButtons(lang){

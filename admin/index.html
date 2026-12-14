@@ -758,7 +758,7 @@ function loadBtobData(){
     });
     html+='</table>';
     el.innerHTML=html;
-  },function(){document.getElementById('btob-orders-list').innerHTML='<p style="color:#e53e3e;">読み込みエラー</p>';});
+  },function(err){console.error('[BtoB subscriptions]',err&&err.code,err);document.getElementById('btob-orders-list').innerHTML='<p style="color:#e53e3e;">読み込みエラー ('+(err&&err.code||'unknown')+')</p>';});
   // BtoB チャット受信トレイ: リアルタイムリスナー
   if(_btobChatUnsub)_btobChatUnsub();
   _btobChatUnsub=fbDb.collection('chats').where('type','==','btob').limit(50).onSnapshot(function(snap){
@@ -784,7 +784,7 @@ function loadBtobData(){
       html+='</div>';
     });
     el.innerHTML=html;
-  },function(){document.getElementById('btob-chat-list').innerHTML='<p style="color:#e53e3e;">読み込みエラー</p>';});
+  },function(err){console.error('[BtoB chats]',err&&err.code,err);document.getElementById('btob-chat-list').innerHTML='<p style="color:#e53e3e;">読み込みエラー ('+(err&&err.code||'unknown')+')</p>';});
   // BtoB 請求書一覧
   fbDb.collection('btob_invoices').limit(30).get().then(function(snap){
     var invs=[];
