@@ -695,7 +695,7 @@ giữa người sản xuất và người tiêu dùng</textarea></div>
   window.__ADMIN_AUTO_OPEN = true;
 })();
 </script>
-<script src="../main.js?v=220"></script>
+<script src="../main.js?v=221"></script>
 <script>
 function switchAdminTab(tab){
   if(document.getElementById('adm-inline-chat')&&typeof restoreAdminBody==='function'){restoreAdminBody();}
@@ -716,6 +716,20 @@ var _btobSubUnsub=null;
 var _btobChatUnsub=null;
 function loadBtobData(){
   if(typeof fbDb==='undefined'||!fbDb)return;
+  // メール認証完了前は待機して再試行
+  var _cu=(typeof fbUser!=='undefined'&&fbUser)||(typeof fbAuth!=='undefined'&&fbAuth&&fbAuth.currentUser);
+  if(!_cu||!_cu.email){
+    var _aL=typeof adminLang!=='undefined'?adminLang:'ja';
+    var _waitMsg=_aL==='vi'?'Đang xác thực...':'認証中...';
+    var _el1=document.getElementById('btob-orders-list');
+    var _el2=document.getElementById('btob-chat-list');
+    if(_el1)_el1.innerHTML='<p style="color:#888;padding:8px 0;">🔄 '+_waitMsg+'</p>';
+    if(_el2)_el2.innerHTML='';
+    if(typeof fbAuth!=='undefined'&&fbAuth){
+      var _unsub=fbAuth.onAuthStateChanged(function(u){if(u&&u.email){_unsub();loadBtobData();}});
+    }
+    return;
+  }
   refreshStoreSelect();
   // 今月をデフォルトセット
   var mEl=document.getElementById('inv-month');
@@ -728,30 +742,31 @@ function loadBtobData(){
     var el=document.getElementById('btob-orders-list');
     if(!el)return;
     if(!rows.length){el.innerHTML='<p style="color:#888;padding:8px 0;">BtoBサブスクはまだ登録されていません</p>';return;}
-    var freqLabel={'weekly':'毎週','biweekly':'隔週','monthly':'月1回'};
-    var wdLabel={'mon':'月','tue':'火','wed':'水','thu':'木','fri':'金','sat':'土'};
+    var _vi=typeof adminLang!=='undefined'&&adminLang==='vi';
+    var freqLabel=_vi?{'weekly':'Hàng tuần','biweekly':'Cách tuần','monthly':'Hàng tháng'}:{'weekly':'毎週','biweekly':'隔週','monthly':'月1回'};
+    var wdLabel=_vi?{'mon':'T2','tue':'T3','wed':'T4','thu':'T5','fri':'T6','sat':'T7'}:{'mon':'月','tue':'火','wed':'水','thu':'木','fri':'金','sat':'土'};
     var html='<table style="width:100%;border-collapse:collapse;font-size:13px;">'
       +'<tr style="background:#f0f4f8;">'
-      +'<th style="padding:8px;text-align:left;">店舗名</th>'
-      +'<th style="padding:8px;">品目数</th>'
-      +'<th style="padding:8px;">周期</th>'
-      +'<th style="padding:8px;">曜日</th>'
-      +'<th style="padding:8px;">スキップ</th>'
-      +'<th style="padding:8px;">備考</th>'
+      +'<th style="padding:8px;text-align:left;">'+(_vi?'Cửa hàng':'店舗名')+'</th>'
+      +'<th style="padding:8px;">'+(_vi?'Số món':'品目数')+'</th>'
+      +'<th style="padding:8px;">'+(_vi?'Chu kỳ':'周期')+'</th>'
+      +'<th style="padding:8px;">'+(_vi?'Ngày':'曜日')+'</th>'
+      +'<th style="padding:8px;">'+(_vi?'Bỏ tuần':'スキップ')+'</th>'
+      +'<th style="padding:8px;">'+(_vi?'Ghi chú':'備考')+'</th>'
       +'</tr>';
     rows.forEach(function(r){
       var name=esc(r.storeName||r.id||'');
       var items=(r.items||[]).map(function(it){return esc(it.productId||'')+'×'+it.qty+'kg';}).join(', ');
       var itemCount=(r.items||[]).length;
-      var freq=freqLabel[r.frequency||'weekly']||r.frequency||'毎週';
-      var wd=wdLabel[r.weekday||'mon']||r.weekday||'月';
-      var skip=r.skip_next?'<span style="color:#e53e3e;font-weight:700;">スキップ</span>':'<span style="color:#1a6b2a;">通常</span>';
+      var freq=freqLabel[r.frequency||'weekly']||r.frequency||(_vi?'Hàng tuần':'毎週');
+      var wd=wdLabel[r.weekday||'mon']||r.weekday||(_vi?'T2':'月');
+      var skip=r.skip_next?'<span style="color:#e53e3e;font-weight:700;">'+(_vi?'Bỏ':'スキップ')+'</span>':'<span style="color:#1a6b2a;">'+(_vi?'Bình thường':'通常')+'</span>';
       var note=esc(r.delivery_note||'');
       html+='<tr style="border-bottom:1px solid #eee;" title="'+esc(items)+'">'
         +'<td style="padding:8px;font-weight:700;">'+name+'</td>'
-        +'<td style="padding:8px;text-align:center;">'+itemCount+'品目</td>'
+        +'<td style="padding:8px;text-align:center;">'+itemCount+(_vi?' món':'品目')+'</td>'
         +'<td style="padding:8px;text-align:center;">'+freq+'</td>'
-        +'<td style="padding:8px;text-align:center;">'+wd+'曜</td>'
+        +'<td style="padding:8px;text-align:center;">'+wd+(_vi?'':' 曜')+'</td>'
         +'<td style="padding:8px;text-align:center;">'+skip+'</td>'
         +'<td style="padding:8px;font-size:11px;color:#666;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+note+'</td>'
         +'</tr>';
