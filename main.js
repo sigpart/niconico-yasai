@@ -2213,7 +2213,12 @@ renderAdminAll();
 if(typeof renderAnalytics==="function")renderAnalytics();
 if(typeof renderAdminProducts2==="function")renderAdminProducts2();
 var _btobEl=document.getElementById("adm-tab-btob");
-if(_btobEl&&_btobEl.style.display!=="none"&&typeof loadBtobData==="function")loadBtobData();
+if(_btobEl&&_btobEl.style.display!=="none"){
+if(typeof renderBtobSubs==="function")renderBtobSubs();
+if(typeof renderBtobChat==="function")renderBtobChat();
+if(typeof loadBtobInvoices==="function")loadBtobInvoices();
+if(typeof refreshBtobStoreFilters==="function")refreshBtobStoreFilters();
+}
 }
 function applyAdminI18n(){
 var isVi=adminLang==="vi";

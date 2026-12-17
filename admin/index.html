@@ -419,10 +419,24 @@
   🏪 <span id="btob-orders-ttl">BtoB サブスク注文一覧</span>
   <button onclick="loadBtobData()" style="font-size:12px;padding:4px 10px;border:1.5px solid var(--g1);border-radius:6px;background:#fff;color:var(--g1);cursor:pointer;font-weight:700;">🔄 更新</button>
 </div>
+<div style="display:flex;align-items:center;gap:8px;margin:8px 0 4px;">
+  <button onclick="changeBtobMonth(-1)" style="font-size:14px;padding:4px 10px;border:1.5px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;line-height:1;">◀</button>
+  <span id="btob-month-label" style="font-weight:700;font-size:14px;min-width:80px;text-align:center;">-</span>
+  <button onclick="changeBtobMonth(1)" style="font-size:14px;padding:4px 10px;border:1.5px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;line-height:1;">▶</button>
+  <span id="btob-schedule-label" style="font-size:11px;color:#666;">の配達スケジュール</span>
+</div>
+<div id="btob-farmer-note" style="background:#fff8e1;border:1px solid #f0c040;border-radius:6px;padding:8px 12px;margin-bottom:8px;font-size:12px;color:#7a5c00;">
+  ⚠ <span id="btob-farmer-note-text">農家への配達時は各店舗の受取曜日を必ず確認してください</span>
+</div>
 <div id="btob-orders-list" style="font-size:13px;color:var(--muted);padding:12px 0;">読み込み中...</div>
 </div>
 <div class="admin-section">
 <div class="admin-sec-title">💬 <span id="btob-chat-ttl">飲食店チャット受信トレイ</span></div>
+<div style="margin:6px 0 8px;">
+  <select id="btob-chat-store-filter" onchange="filterBtobChat(this.value)" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:6px;font-size:13px;background:#fff;">
+    <option value="">-- 全店舗 --</option>
+  </select>
+</div>
 <div id="btob-chat-list" style="font-size:13px;color:var(--muted);padding:12px 0;">読み込み中...</div>
 </div>
 <div class="admin-section">
@@ -442,6 +456,11 @@
     <div><label style="font-size:12px;font-weight:700;color:#555;">備考（商品内訳など）</label><textarea id="inv-note" rows="3" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:8px;font-size:13px;margin-top:4px;"></textarea></div>
     <button onclick="createBtobInvoice()" style="background:var(--g1);color:#fff;border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;">💴 請求書を発行する</button>
   </div>
+</div>
+<div style="margin:8px 0 4px;">
+  <select id="btob-inv-store-filter" onchange="filterBtobInv(this.value)" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:6px;font-size:13px;background:#fff;">
+    <option value="">-- 全店舗 --</option>
+  </select>
 </div>
 <div id="btob-invoices-list" style="font-size:13px;color:var(--muted);"></div>
 </div>
@@ -695,7 +714,7 @@ giữa người sản xuất và người tiêu dùng</textarea></div>
   window.__ADMIN_AUTO_OPEN = true;
 })();
 </script>
-<script src="../main.js?v=221"></script>
+<script src="../main.js?v=222"></script>
 <script>
 function switchAdminTab(tab){
   if(document.getElementById('adm-inline-chat')&&typeof restoreAdminBody==='function'){restoreAdminBody();}
@@ -714,9 +733,188 @@ function switchAdminTab(tab){
 
 var _btobSubUnsub=null;
 var _btobChatUnsub=null;
+var _btobSubRows=[];
+var _btobChatMsgs=[];
+var _btobMonth=(function(){var n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');})();
+var _btobChatStore='';
+var _btobInvStore='';
+
+function getDeliveryDates(year,month,weekday,freq){
+  var wdMap={mon:1,tue:2,wed:3,thu:4,fri:5,sat:6};
+  var targetWd=wdMap[weekday]||1;
+  var dates=[];
+  var d=new Date(year,month-1,1);
+  while(d.getDay()!==targetWd){d.setDate(d.getDate()+1);if(d.getMonth()!==month-1)return dates;}
+  if(freq==='monthly'){dates.push(new Date(d));}
+  else if(freq==='biweekly'){while(d.getMonth()===month-1){dates.push(new Date(d));d.setDate(d.getDate()+14);}}
+  else{while(d.getMonth()===month-1){dates.push(new Date(d));d.setDate(d.getDate()+7);}}
+  return dates;
+}
+
+function renderBtobSubs(){
+  var el=document.getElementById('btob-orders-list');
+  if(!el)return;
+  var _vi=typeof adminLang!=='undefined'&&adminLang==='vi';
+  var parts=_btobMonth.split('-');
+  var y=parseInt(parts[0]);var m=parseInt(parts[1]);
+  var lbl=document.getElementById('btob-month-label');
+  if(lbl)lbl.textContent=_vi?(m+'/'+y):(y+'年'+m+'月');
+  var slbl=document.getElementById('btob-schedule-label');
+  if(slbl)slbl.textContent=_vi?'- Lịch giao':'の配達スケジュール';
+  var fnote=document.getElementById('btob-farmer-note-text');
+  if(fnote)fnote.textContent=_vi?'⚠ Khi giao hàng cho nông dân, hãy kiểm tra ngày nhận của từng nhà hàng':'農家への配達時は各店舗の受取曜日を必ず確認してください';
+  var rows=_btobSubRows;
+  if(!rows.length){el.innerHTML='<p style="color:#888;padding:8px 0;">'+(_vi?'Chưa có đăng ký BtoB':'BtoBサブスクはまだ登録されていません')+'</p>';return;}
+  var deliveries=[];
+  rows.forEach(function(r){
+    var dates=getDeliveryDates(y,m,r.weekday||'mon',r.frequency||'weekly');
+    dates.forEach(function(dt){
+      deliveries.push({storeName:r.storeName||r.id,date:dt,skip:r.skip_next,note:r.delivery_note||'',items:(r.items||[]).length,weekday:r.weekday||'mon'});
+    });
+  });
+  deliveries.sort(function(a,b){return a.date-b.date;});
+  var dayNamesJa=['日','月','火','水','木','金','土'];
+  var dayNamesVi=['CN','T2','T3','T4','T5','T6','T7'];
+  if(!deliveries.length){el.innerHTML='<p style="color:#888;padding:8px 0;">'+(_vi?'Không có lịch giao trong tháng này':'この月の配達予定はありません')+'</p>';return;}
+  var html='<table style="width:100%;border-collapse:collapse;font-size:13px;">'
+    +'<tr style="background:#f0f4f8;">'
+    +'<th style="padding:8px;text-align:left;">'+(_vi?'Ngày':'日付')+'</th>'
+    +'<th style="padding:8px;text-align:left;">'+(_vi?'Cửa hàng':'店舗名')+'</th>'
+    +'<th style="padding:8px;">'+(_vi?'Số món':'品目数')+'</th>'
+    +'<th style="padding:8px;">'+(_vi?'Trạng thái':'状態')+'</th>'
+    +'<th style="padding:8px;font-size:11px;">'+(_vi?'Ghi chú':'備考')+'</th>'
+    +'</tr>';
+  deliveries.forEach(function(d){
+    var dNames=_vi?dayNamesVi:dayNamesJa;
+    var dateStr=_vi?((d.date.getDate())+'/'+(d.date.getMonth()+1)+' ('+dNames[d.date.getDay()]+')')
+      :((d.date.getMonth()+1)+'/'+(d.date.getDate())+' ('+dNames[d.date.getDay()]+')');
+    var statusHtml=d.skip
+      ?'<span style="color:#e53e3e;font-weight:700;">'+(_vi?'Bỏ':'スキップ')+'</span>'
+      :'<span style="color:#1a6b2a;">'+(_vi?'Bình thường':'通常')+'</span>';
+    html+='<tr style="border-bottom:1px solid #eee;">'
+      +'<td style="padding:8px;white-space:nowrap;">'+esc(dateStr)+'</td>'
+      +'<td style="padding:8px;font-weight:700;">'+esc(d.storeName)+'</td>'
+      +'<td style="padding:8px;text-align:center;">'+d.items+(_vi?' món':'品目')+'</td>'
+      +'<td style="padding:8px;text-align:center;">'+statusHtml+'</td>'
+      +'<td style="padding:8px;font-size:11px;color:#666;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(d.note)+'</td>'
+      +'</tr>';
+  });
+  html+='</table>';
+  el.innerHTML=html;
+}
+
+function changeBtobMonth(delta){
+  var parts=_btobMonth.split('-');
+  var y=parseInt(parts[0]);var m=parseInt(parts[1]);
+  m+=delta;
+  if(m<1){m=12;y--;}else if(m>12){m=1;y++;}
+  _btobMonth=y+'-'+String(m).padStart(2,'0');
+  renderBtobSubs();
+}
+
+function renderBtobChat(){
+  var el=document.getElementById('btob-chat-list');
+  if(!el)return;
+  var _vi=typeof adminLang!=='undefined'&&adminLang==='vi';
+  var msgs=_btobChatMsgs.slice();
+  if(_btobChatStore)msgs=msgs.filter(function(m){return m.storeId===_btobChatStore;});
+  if(!msgs.length){el.innerHTML='<p style="color:#888;padding:8px 0;">'+(_vi?'Chưa có tin nhắn':'チャットメッセージはまだありません')+'</p>';return;}
+  var storeMap={};
+  var storeOrder=[];
+  msgs.forEach(function(m){
+    var sid=m.storeId||'unknown';
+    if(!storeMap[sid]){storeMap[sid]=[];storeOrder.push({id:sid,name:m.storeName||sid});}
+    storeMap[sid].push(m);
+  });
+  var html='';
+  storeOrder.forEach(function(s){
+    var storeMsgs=storeMap[s.id];
+    html+='<div style="margin-bottom:14px;">'
+      +'<div style="font-weight:700;font-size:13px;color:#1a4b8a;padding:6px 0;border-bottom:2px solid #1a4b8a;margin-bottom:8px;">🏪 '+esc(s.name)+'</div>';
+    storeMsgs.forEach(function(m){
+      var from=m.from==='store'?'🏪 '+esc(m.storeName||m.storeId||'店舗'):'👨‍🌾 '+(_vi?'Nông dân':'農家');
+      var time=m.createdAt?(function(){var d=m.createdAt.toDate?m.createdAt.toDate():new Date(m.createdAt);return (d.getMonth()+1)+'/'+(d.getDate())+' '+(d.getHours())+':'+(String(d.getMinutes()).padStart(2,'0'));})():'';
+      html+='<div style="padding:8px 0;border-bottom:1px solid #f0f0f0;">'
+        +'<div style="display:flex;justify-content:space-between;margin-bottom:4px;">'
+        +'<span style="font-size:12px;font-weight:700;color:#555;">'+from+'</span>'
+        +'<span style="font-size:11px;color:#aaa;">'+esc(time)+'</span></div>';
+      if(m.imgUrl){html+='<img src="'+esc(m.imgUrl)+'" style="max-width:150px;border-radius:6px;" alt="image">';}
+      else{html+='<div style="font-size:13px;color:#333;">'+esc(m.text||'')+'</div>';}
+      html+='<button onclick="btobReply(\''+esc(m.storeId||'')+'\',\''+esc(m.storeName||'')+'\',this)" style="font-size:11px;padding:4px 10px;background:#e8f4ee;color:#1a6b2a;border:1px solid #a5d6a7;border-radius:6px;cursor:pointer;margin-top:6px;">'+(_vi?'Trả lời':'返信')+'</button>';
+      html+='<div id="btob-reply-'+esc(m.storeId||m.id)+'" style="display:none;margin-top:8px;"></div>';
+      html+='</div>';
+    });
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+
+function filterBtobChat(storeId){
+  _btobChatStore=storeId;
+  renderBtobChat();
+}
+
+function filterBtobInv(storeId){
+  _btobInvStore=storeId;
+  loadBtobInvoices();
+}
+
+function loadBtobInvoices(){
+  var el=document.getElementById('btob-invoices-list');
+  if(!el||!fbDb)return;
+  var _vi=typeof adminLang!=='undefined'&&adminLang==='vi';
+  var q=fbDb.collection('btob_invoices').limit(50);
+  if(_btobInvStore)q=fbDb.collection('btob_invoices').where('storeId','==',_btobInvStore).limit(50);
+  q.get().then(function(snap){
+    var invs=[];
+    snap.forEach(function(d){invs.push(Object.assign({id:d.id},d.data()));});
+    invs.sort(function(a,b){var ta=(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0);var tb=(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0);return tb-ta;});
+    if(!invs.length){el.innerHTML='<p style="color:#888;font-size:13px;padding:8px 0;">'+(_vi?'Chưa có hóa đơn nào':'発行済み請求書はありません')+'</p>';return;}
+    var html='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:4px;">'
+      +'<tr style="background:#f0f4f8;">'
+      +'<th style="padding:8px;text-align:left;">'+(_vi?'Tháng':'月')+'</th>'
+      +'<th style="padding:8px;text-align:left;">'+(_vi?'Cửa hàng':'店舗')+'</th>'
+      +'<th style="padding:8px;">'+(_vi?'Số tiền':'金額')+'</th>'
+      +'<th style="padding:8px;">'+(_vi?'Trạng thái':'状態')+'</th>'
+      +'<th style="padding:8px;">'+(_vi?'Thao tác':'操作')+'</th></tr>';
+    invs.forEach(function(inv){
+      var statusBadge=inv.status==='paid'
+        ?'<span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">'+(_vi?'Đã TT':'支払済')+'</span>'
+        :'<span style="background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">'+(_vi?'Chưa TT':'未払い')+'</span>';
+      html+='<tr style="border-bottom:1px solid #eee;">'
+        +'<td style="padding:8px;">'+esc(inv.month||'')+'</td>'
+        +'<td style="padding:8px;font-size:12px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(inv.storeName||inv.storeId||'')+'</td>'
+        +'<td style="padding:8px;font-weight:700;color:#1a4b8a;white-space:nowrap;">'+Number(inv.amount||0).toLocaleString()+'₫</td>'
+        +'<td style="padding:8px;">'+statusBadge+'</td>'
+        +'<td style="padding:8px;">'+(inv.status==='unpaid'?'<button onclick="markBtobPaid(\''+esc(inv.id)+'\')" style="font-size:11px;padding:4px 8px;background:#1a6b2a;color:#fff;border:none;border-radius:6px;cursor:pointer;">'+(_vi?'Xác nhận':'支払確認')+'</button>':'')+'</td>'
+        +'</tr>';
+    });
+    html+='</table>';
+    el.innerHTML=html;
+  }).catch(function(){});
+}
+
+function refreshBtobStoreFilters(){
+  var chatSel=document.getElementById('btob-chat-store-filter');
+  var invSel=document.getElementById('btob-inv-store-filter');
+  var _vi=typeof adminLang!=='undefined'&&adminLang==='vi';
+  var allLabel=_vi?'-- Tất cả cửa hàng --':'-- 全店舗 --';
+  [chatSel,invSel].forEach(function(sel){
+    if(!sel)return;
+    var cur=sel.value;
+    sel.innerHTML='<option value="">'+allLabel+'</option>';
+    _btobStores.forEach(function(s){
+      var opt=document.createElement('option');
+      opt.value=s.id;
+      opt.textContent=s.name;
+      sel.appendChild(opt);
+    });
+    if(cur)sel.value=cur;
+  });
+}
+
 function loadBtobData(){
   if(typeof fbDb==='undefined'||!fbDb)return;
-  // メール認証完了前は待機して再試行
   var _cu=(typeof fbUser!=='undefined'&&fbUser)||(typeof fbAuth!=='undefined'&&fbAuth&&fbAuth.currentUser);
   if(!_cu||!_cu.email){
     var _aL=typeof adminLang!=='undefined'?adminLang:'ja';
@@ -731,96 +929,23 @@ function loadBtobData(){
     return;
   }
   refreshStoreSelect();
-  // 今月をデフォルトセット
   var mEl=document.getElementById('inv-month');
   if(mEl&&!mEl.value){var now=new Date();mEl.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');}
-  // BtoB サブスク一覧: リアルタイムリスナー
   if(_btobSubUnsub)_btobSubUnsub();
   _btobSubUnsub=fbDb.collection('btob_subscriptions').onSnapshot(function(snap){
-    var rows=[];
-    snap.forEach(function(d){rows.push(Object.assign({id:d.id},d.data()));});
-    var el=document.getElementById('btob-orders-list');
-    if(!el)return;
-    if(!rows.length){el.innerHTML='<p style="color:#888;padding:8px 0;">BtoBサブスクはまだ登録されていません</p>';return;}
-    var _vi=typeof adminLang!=='undefined'&&adminLang==='vi';
-    var freqLabel=_vi?{'weekly':'Hàng tuần','biweekly':'Cách tuần','monthly':'Hàng tháng'}:{'weekly':'毎週','biweekly':'隔週','monthly':'月1回'};
-    var wdLabel=_vi?{'mon':'T2','tue':'T3','wed':'T4','thu':'T5','fri':'T6','sat':'T7'}:{'mon':'月','tue':'火','wed':'水','thu':'木','fri':'金','sat':'土'};
-    var html='<table style="width:100%;border-collapse:collapse;font-size:13px;">'
-      +'<tr style="background:#f0f4f8;">'
-      +'<th style="padding:8px;text-align:left;">'+(_vi?'Cửa hàng':'店舗名')+'</th>'
-      +'<th style="padding:8px;">'+(_vi?'Số món':'品目数')+'</th>'
-      +'<th style="padding:8px;">'+(_vi?'Chu kỳ':'周期')+'</th>'
-      +'<th style="padding:8px;">'+(_vi?'Ngày':'曜日')+'</th>'
-      +'<th style="padding:8px;">'+(_vi?'Bỏ tuần':'スキップ')+'</th>'
-      +'<th style="padding:8px;">'+(_vi?'Ghi chú':'備考')+'</th>'
-      +'</tr>';
-    rows.forEach(function(r){
-      var name=esc(r.storeName||r.id||'');
-      var items=(r.items||[]).map(function(it){return esc(it.productId||'')+'×'+it.qty+'kg';}).join(', ');
-      var itemCount=(r.items||[]).length;
-      var freq=freqLabel[r.frequency||'weekly']||r.frequency||(_vi?'Hàng tuần':'毎週');
-      var wd=wdLabel[r.weekday||'mon']||r.weekday||(_vi?'T2':'月');
-      var skip=r.skip_next?'<span style="color:#e53e3e;font-weight:700;">'+(_vi?'Bỏ':'スキップ')+'</span>':'<span style="color:#1a6b2a;">'+(_vi?'Bình thường':'通常')+'</span>';
-      var note=esc(r.delivery_note||'');
-      html+='<tr style="border-bottom:1px solid #eee;" title="'+esc(items)+'">'
-        +'<td style="padding:8px;font-weight:700;">'+name+'</td>'
-        +'<td style="padding:8px;text-align:center;">'+itemCount+(_vi?' món':'品目')+'</td>'
-        +'<td style="padding:8px;text-align:center;">'+freq+'</td>'
-        +'<td style="padding:8px;text-align:center;">'+wd+(_vi?'':' 曜')+'</td>'
-        +'<td style="padding:8px;text-align:center;">'+skip+'</td>'
-        +'<td style="padding:8px;font-size:11px;color:#666;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+note+'</td>'
-        +'</tr>';
-    });
-    html+='</table>';
-    el.innerHTML=html;
-  },function(err){console.error('[BtoB subscriptions]',err&&err.code,err);document.getElementById('btob-orders-list').innerHTML='<p style="color:#e53e3e;">読み込みエラー ('+(err&&err.code||'unknown')+')</p>';});
-  // BtoB チャット受信トレイ: リアルタイムリスナー
+    _btobSubRows=[];
+    snap.forEach(function(d){_btobSubRows.push(Object.assign({id:d.id},d.data()));});
+    renderBtobSubs();
+    refreshBtobStoreFilters();
+  },function(err){console.error('[BtoB subscriptions]',err&&err.code,err);var el=document.getElementById('btob-orders-list');if(el)el.innerHTML='<p style="color:#e53e3e;">読み込みエラー ('+(err&&err.code||'unknown')+')</p>';});
   if(_btobChatUnsub)_btobChatUnsub();
   _btobChatUnsub=fbDb.collection('chats').where('type','==','btob').limit(50).onSnapshot(function(snap){
-    var msgs=[];
-    snap.forEach(function(d){msgs.push(Object.assign({id:d.id},d.data()));});
-    msgs.sort(function(a,b){var ta=(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0);var tb=(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0);return tb-ta;});
-    var el=document.getElementById('btob-chat-list');
-    if(!el)return;
-    if(!msgs.length){el.innerHTML='<p style="color:#888;padding:8px 0;">チャットメッセージはまだありません</p>';return;}
-    var html='';
-    msgs.forEach(function(m){
-      var from=m.from==='store'?'🏪 '+esc(m.storeName||m.storeId||'店舗'):'👨‍🌾 農家';
-      var time=m.createdAt?(function(){var d=m.createdAt.toDate?m.createdAt.toDate():new Date(m.createdAt);return (d.getMonth()+1)+'/'+(d.getDate())+' '+(d.getHours())+':'+(String(d.getMinutes()).padStart(2,'0'));})():'';
-      html+='<div style="padding:10px 0;border-bottom:1px solid #f0f0f0;">'
-        +'<div style="display:flex;justify-content:space-between;margin-bottom:4px;">'
-        +'<span style="font-size:12px;font-weight:700;color:#1a4b8a;">'+from+'</span>'
-        +'<span style="font-size:11px;color:#aaa;">'+esc(time)+'</span></div>';
-      if(m.imgUrl){html+='<img src="'+esc(m.imgUrl)+'" style="max-width:150px;border-radius:6px;" alt="image">';}
-      else{html+='<div style="font-size:13px;color:#333;">'+esc(m.text||'')+'</div>';}
-      // 返信ボタン
-      html+='<button onclick="btobReply(\''+esc(m.storeId||'')+'\',\''+esc(m.storeName||'')+'\',this)" style="font-size:11px;padding:4px 10px;background:#e8f4ee;color:#1a6b2a;border:1px solid #a5d6a7;border-radius:6px;cursor:pointer;margin-top:6px;">返信</button>';
-      html+='<div id="btob-reply-'+esc(m.storeId||m.id)+'" style="display:none;margin-top:8px;"></div>';
-      html+='</div>';
-    });
-    el.innerHTML=html;
-  },function(err){console.error('[BtoB chats]',err&&err.code,err);document.getElementById('btob-chat-list').innerHTML='<p style="color:#e53e3e;">読み込みエラー ('+(err&&err.code||'unknown')+')</p>';});
-  // BtoB 請求書一覧
-  fbDb.collection('btob_invoices').limit(30).get().then(function(snap){
-    var invs=[];
-    snap.forEach(function(d){invs.push(Object.assign({id:d.id},d.data()));});
-    var el=document.getElementById('btob-invoices-list');
-    if(!el)return;
-    if(!invs.length){el.innerHTML='<p style="color:#888;font-size:13px;padding:8px 0;">発行済み請求書はありません</p>';return;}
-    var html='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-      +'<tr style="background:#f0f4f8;"><th style="padding:8px;text-align:left;">月</th><th style="padding:8px;">金額</th><th style="padding:8px;">ステータス</th><th style="padding:8px;">操作</th></tr>';
-    invs.forEach(function(inv){
-      var statusBadge=inv.status==='paid'?'<span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">支払済</span>':'<span style="background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">未払い</span>';
-      html+='<tr style="border-bottom:1px solid #eee;">'
-        +'<td style="padding:8px;">'+esc(inv.month||'')+'</td>'
-        +'<td style="padding:8px;font-weight:700;color:#1a4b8a;">'+Number(inv.amount||0).toLocaleString()+'₫</td>'
-        +'<td style="padding:8px;">'+statusBadge+'</td>'
-        +'<td style="padding:8px;">'+(inv.status==='unpaid'?'<button onclick="markBtobPaid(\''+esc(inv.id)+'\')" style="font-size:11px;padding:4px 8px;background:#1a6b2a;color:#fff;border:none;border-radius:6px;cursor:pointer;">支払確認</button>':'')+'</td>'
-        +'</tr>';
-    });
-    html+='</table>';
-    el.innerHTML=html;
-  }).catch(function(){});
+    _btobChatMsgs=[];
+    snap.forEach(function(d){_btobChatMsgs.push(Object.assign({id:d.id},d.data()));});
+    _btobChatMsgs.sort(function(a,b){var ta=(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0);var tb=(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0);return tb-ta;});
+    renderBtobChat();
+  },function(err){console.error('[BtoB chats]',err&&err.code,err);var el=document.getElementById('btob-chat-list');if(el)el.innerHTML='<p style="color:#e53e3e;">読み込みエラー ('+(err&&err.code||'unknown')+')</p>';});
+  loadBtobInvoices();
 }
 
 function btobReply(storeId,storeName,btn){
@@ -858,16 +983,18 @@ function refreshStoreSelect(){
       }
     });
     var sel=document.getElementById('inv-storeid');
-    if(!sel)return;
-    var cur=sel.value;
-    sel.innerHTML='<option value="">-- 店舗を選択 --</option>';
-    _btobStores.forEach(function(s){
-      var opt=document.createElement('option');
-      opt.value=s.id;
-      opt.textContent=s.name+' ('+s.id.slice(0,8)+'…)';
-      sel.appendChild(opt);
-    });
-    if(cur)sel.value=cur;
+    if(sel){
+      var cur=sel.value;
+      sel.innerHTML='<option value="">-- 店舗を選択 --</option>';
+      _btobStores.forEach(function(s){
+        var opt=document.createElement('option');
+        opt.value=s.id;
+        opt.textContent=s.name+' ('+s.id.slice(0,8)+'…)';
+        sel.appendChild(opt);
+      });
+      if(cur)sel.value=cur;
+    }
+    refreshBtobStoreFilters();
   });
 }
 
@@ -944,14 +1071,14 @@ function createBtobInvoice(){
     document.getElementById('inv-amount').value='';
     document.getElementById('inv-note').value='';
     document.getElementById('inv-calc-preview').style.display='none';
-    loadBtobData();
+    loadBtobInvoices();
   }).catch(function(){alert('発行に失敗しました');});
 }
 
 function markBtobPaid(invoiceId){
   if(!fbDb)return;
   fbDb.collection('btob_invoices').doc(invoiceId).update({status:'paid',paidAt:firebase.firestore.FieldValue.serverTimestamp()})
-  .then(function(){if(typeof showToast==='function')showToast('支払済に更新しました');loadBtobData();})
+  .then(function(){if(typeof showToast==='function')showToast('支払済に更新しました');loadBtobInvoices();})
   .catch(function(){alert('更新失敗');});
 }
 document.addEventListener('DOMContentLoaded',function(){
