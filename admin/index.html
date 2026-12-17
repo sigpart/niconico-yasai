@@ -425,6 +425,11 @@
   <button onclick="changeBtobMonth(1)" style="font-size:14px;padding:4px 10px;border:1.5px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;line-height:1;">▶</button>
   <span id="btob-schedule-label" style="font-size:11px;color:#666;">の配達スケジュール</span>
 </div>
+<div style="margin:4px 0 6px;">
+  <select id="btob-sub-store-filter" onchange="filterBtobSubs(this.value)" style="width:100%;border:1.5px solid #ddd;border-radius:6px;padding:6px;font-size:13px;background:#fff;">
+    <option value="">-- 全店舗 --</option>
+  </select>
+</div>
 <div id="btob-farmer-note" style="background:#fff8e1;border:1px solid #f0c040;border-radius:6px;padding:8px 12px;margin-bottom:8px;font-size:12px;color:#7a5c00;">
   ⚠ <span id="btob-farmer-note-text">農家への配達時は各店舗の受取曜日を必ず確認してください</span>
 </div>
@@ -727,7 +732,14 @@ function switchAdminTab(tab){
     if(btn){btn.style.background=active?'rgba(255,255,255,.18)':'transparent';btn.style.color=active?'#fff':'rgba(255,255,255,.65)';btn.style.borderBottom=active?'3px solid #fff':'3px solid transparent';}
   });
   if(tab==='main'){var el=document.getElementById('admin-screen');if(el)el.scrollTop=0;}
-  if(tab==='btob'){loadBtobData();}
+  if(tab==='btob'){
+    loadBtobData();
+    try{localStorage.setItem('nny_btob_chat_last_read',Date.now().toString());}catch(e){}
+    var _tBtn=document.getElementById('adm-tab-btn-btob');
+    if(_tBtn)_tBtn.innerHTML='🏪 BtoB';
+    var _cTtl=document.getElementById('btob-chat-ttl');
+    if(_cTtl)_cTtl.innerHTML=typeof adminLang!=='undefined'&&adminLang==='vi'?'Hộp thư đến cửa hàng':'飲食店チャット受信トレイ';
+  }
   else{if(_btobSubUnsub){_btobSubUnsub();_btobSubUnsub=null;}if(_btobChatUnsub){_btobChatUnsub();_btobChatUnsub=null;}}
 }
 
@@ -736,6 +748,7 @@ var _btobChatUnsub=null;
 var _btobSubRows=[];
 var _btobChatMsgs=[];
 var _btobMonth=(function(){var n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');})();
+var _btobSubStore='';
 var _btobChatStore='';
 var _btobInvStore='';
 
@@ -767,29 +780,31 @@ function renderBtobSubs(){
   if(!rows.length){el.innerHTML='<p style="color:#888;padding:8px 0;">'+(_vi?'Chưa có đăng ký BtoB':'BtoBサブスクはまだ登録されていません')+'</p>';return;}
   var deliveries=[];
   rows.forEach(function(r){
+    if(_btobSubStore&&r.id!==_btobSubStore&&(r.storeId||r.id)!==_btobSubStore)return;
     var dates=getDeliveryDates(y,m,r.weekday||'mon',r.frequency||'weekly');
     dates.forEach(function(dt){
-      deliveries.push({storeName:r.storeName||r.id,date:dt,skip:r.skip_next,note:r.delivery_note||'',items:(r.items||[]).length,weekday:r.weekday||'mon'});
+      deliveries.push({storeName:r.storeName||r.id,date:dt,skip:r.skip_next,note:r.delivery_note||'',itemCount:(r.items||[]).length,itemsList:(r.items||[]),weekday:r.weekday||'mon',subId:r.id});
     });
   });
   deliveries.sort(function(a,b){return a.date-b.date;});
   var dayNamesJa=['日','月','火','水','木','金','土'];
   var dayNamesVi=['CN','T2','T3','T4','T5','T6','T7'];
   if(!deliveries.length){el.innerHTML='<p style="color:#888;padding:8px 0;">'+(_vi?'Không có lịch giao trong tháng này':'この月の配達予定はありません')+'</p>';return;}
-  // 今週の範囲（月曜〜日曜）
   var today=new Date();today.setHours(0,0,0,0);
-  var todayWd=today.getDay()||7;// 1=Mon…7=Sun
+  var todayWd=today.getDay()||7;
   var weekStart=new Date(today);weekStart.setDate(today.getDate()-(todayWd-1));
   var weekEnd=new Date(weekStart);weekEnd.setDate(weekStart.getDate()+6);
   var html='<table style="width:100%;border-collapse:collapse;font-size:13px;">'
     +'<tr style="background:#f0f4f8;">'
     +'<th style="padding:8px;text-align:left;">'+(_vi?'Ngày':'日付')+'</th>'
     +'<th style="padding:8px;text-align:left;">'+(_vi?'Cửa hàng':'店舗名')+'</th>'
-    +'<th style="padding:8px;">'+(_vi?'Số món':'品目数')+'</th>'
+    +'<th style="padding:8px;">'+(_vi?'Số món (xem)':'品目数(タップで内訳)')+'</th>'
     +'<th style="padding:8px;">'+(_vi?'Trạng thái':'状態')+'</th>'
     +'<th style="padding:8px;font-size:11px;">'+(_vi?'Ghi chú':'備考')+'</th>'
     +'</tr>';
+  var _idx=0;
   deliveries.forEach(function(d){
+    var iid='btob-items-'+(_idx++);
     var dNames=_vi?dayNamesVi:dayNamesJa;
     var dateStr=_vi?((d.date.getDate())+'/'+(d.date.getMonth()+1)+' ('+dNames[d.date.getDay()]+')')
       :((d.date.getMonth()+1)+'/'+(d.date.getDate())+' ('+dNames[d.date.getDay()]+')');
@@ -798,22 +813,43 @@ function renderBtobSubs(){
       :'<span style="color:#1a6b2a;">'+(_vi?'Bình thường':'通常')+'</span>';
     var isThisWeek=d.date>=weekStart&&d.date<=weekEnd;
     var isToday=d.date.getTime()===today.getTime();
-    var rowStyle=isToday
-      ?'border-bottom:1px solid #eee;background:#fff3cd;'
+    var rowStyle=isToday?'border-bottom:1px solid #eee;background:#fff3cd;'
       :(isThisWeek?'border-bottom:1px solid #eee;background:#fffde7;':'border-bottom:1px solid #eee;');
     var weekBadge=isToday
       ?'<span style="font-size:10px;background:#f59e0b;color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;">'+(_vi?'Hôm nay':'今日')+'</span>'
       :(isThisWeek?'<span style="font-size:10px;background:#1a6b2a;color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;">'+(_vi?'Tuần này':'今週')+'</span>':'');
+    // 品目内訳（展開可能）
+    var itemsHtml='';
+    if(d.itemsList.length){
+      itemsHtml='<div id="'+iid+'" style="display:none;margin-top:4px;text-align:left;border-top:1px dashed #ccc;padding-top:4px;">';
+      d.itemsList.forEach(function(it){itemsHtml+='<div style="font-size:11px;color:#333;">・'+esc(it.productId||'?')+'×'+esc(String(it.qty||0))+'kg</div>';});
+      itemsHtml+='</div>';
+    }
     html+='<tr style="'+rowStyle+'">'
       +'<td style="padding:8px;white-space:nowrap;font-weight:'+(isThisWeek?'700':'400')+';">'+esc(dateStr)+weekBadge+'</td>'
       +'<td style="padding:8px;font-weight:700;">'+esc(d.storeName)+'</td>'
-      +'<td style="padding:8px;text-align:center;">'+d.items+(_vi?' món':'品目')+'</td>'
+      +'<td style="padding:8px;text-align:center;cursor:'+(d.itemCount?'pointer':'default')+'" onclick="'+(d.itemCount?'toggleBtobItems(\''+iid+'\')':'')+'">'+d.itemCount+(_vi?' món':'品目')+(d.itemCount?'<span style="font-size:10px;color:#888;"> ▼</span>':'')+itemsHtml+'</td>'
       +'<td style="padding:8px;text-align:center;">'+statusHtml+'</td>'
       +'<td style="padding:8px;font-size:11px;color:#666;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(d.note)+'</td>'
       +'</tr>';
   });
   html+='</table>';
   el.innerHTML=html;
+}
+
+function toggleBtobItems(id){
+  var el=document.getElementById(id);
+  if(!el)return;
+  el.style.display=el.style.display==='none'?'block':'none';
+  // ▼/▲ 切り替え
+  var cell=el.parentNode;
+  var arrow=cell?cell.querySelector('span:last-of-type'):null;
+  if(arrow&&(arrow.textContent==='▼'||arrow.textContent==='▲'))arrow.textContent=el.style.display==='none'?'▼':'▲';
+}
+
+function filterBtobSubs(storeId){
+  _btobSubStore=storeId;
+  renderBtobSubs();
 }
 
 function changeBtobMonth(delta){
@@ -829,6 +865,34 @@ function renderBtobChat(){
   var el=document.getElementById('btob-chat-list');
   if(!el)return;
   var _vi=typeof adminLang!=='undefined'&&adminLang==='vi';
+  // 未読カウント（store→農家 方向のみ）
+  var lastRead=0;
+  try{lastRead=parseInt(localStorage.getItem('nny_btob_chat_last_read')||'0');}catch(e){}
+  var unreadTotal=0;
+  _btobChatMsgs.forEach(function(m){
+    var t=m.createdAt&&m.createdAt.toMillis?m.createdAt.toMillis():0;
+    if(m.from==='store'&&t>lastRead)unreadTotal++;
+  });
+  var btobTabActive=document.getElementById('adm-tab-btob')&&document.getElementById('adm-tab-btob').style.display!=='none';
+  // タブボタンにバッジ表示（BtoBタブを開いていないとき）
+  var tabBtn=document.getElementById('adm-tab-btn-btob');
+  if(tabBtn){
+    if(unreadTotal>0&&!btobTabActive){
+      tabBtn.innerHTML='🏪 BtoB <span style="display:inline-block;background:#e53e3e;color:#fff;border-radius:50%;font-size:10px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px;vertical-align:middle;">'+unreadTotal+'</span>';
+    } else if(!btobTabActive){
+      tabBtn.innerHTML='🏪 BtoB';
+    }
+  }
+  // チャットセクション見出しにバッジ
+  var chatTtl=document.getElementById('btob-chat-ttl');
+  if(chatTtl){
+    var ttlBase=_vi?'Hộp thư đến cửa hàng':'飲食店チャット受信トレイ';
+    if(unreadTotal>0){
+      chatTtl.innerHTML=ttlBase+' <span style="background:#e53e3e;color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;margin-left:4px;font-weight:700;">'+unreadTotal+'</span>';
+    } else {
+      chatTtl.textContent=ttlBase;
+    }
+  }
   var msgs=_btobChatMsgs.slice();
   if(_btobChatStore)msgs=msgs.filter(function(m){return m.storeId===_btobChatStore;});
   if(!msgs.length){el.innerHTML='<p style="color:#888;padding:8px 0;">'+(_vi?'Chưa có tin nhắn':'チャットメッセージはまだありません')+'</p>';return;}
@@ -842,17 +906,26 @@ function renderBtobChat(){
   var html='';
   storeOrder.forEach(function(s){
     var storeMsgs=storeMap[s.id];
-    html+='<div style="margin-bottom:14px;">'
-      +'<div style="font-weight:700;font-size:13px;color:#1a4b8a;padding:6px 0;border-bottom:2px solid #1a4b8a;margin-bottom:8px;">🏪 '+esc(s.name)+'</div>';
+    // 店舗ごとの未読数
+    var storeUnread=0;
     storeMsgs.forEach(function(m){
+      var t=m.createdAt&&m.createdAt.toMillis?m.createdAt.toMillis():0;
+      if(m.from==='store'&&t>lastRead)storeUnread++;
+    });
+    var storeBadge=storeUnread>0?'<span style="background:#e53e3e;color:#fff;border-radius:50%;font-size:10px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px;display:inline-block;vertical-align:middle;margin-left:6px;">'+storeUnread+'</span>':'';
+    html+='<div style="margin-bottom:14px;">'
+      +'<div style="font-weight:700;font-size:13px;color:#1a4b8a;padding:6px 0;border-bottom:2px solid #1a4b8a;margin-bottom:8px;">🏪 '+esc(s.name)+storeBadge+'</div>';
+    storeMsgs.forEach(function(m){
+      var t=m.createdAt&&m.createdAt.toMillis?m.createdAt.toMillis():0;
+      var isUnread=m.from==='store'&&t>lastRead;
       var from=m.from==='store'?'🏪 '+esc(m.storeName||m.storeId||'店舗'):'👨‍🌾 '+(_vi?'Nông dân':'農家');
       var time=m.createdAt?(function(){var d=m.createdAt.toDate?m.createdAt.toDate():new Date(m.createdAt);return (d.getMonth()+1)+'/'+(d.getDate())+' '+(d.getHours())+':'+(String(d.getMinutes()).padStart(2,'0'));})():'';
-      html+='<div style="padding:8px 0;border-bottom:1px solid #f0f0f0;">'
+      html+='<div style="padding:8px 0;border-bottom:1px solid #f0f0f0;'+(isUnread?'background:#fff0f0;border-left:3px solid #e53e3e;padding-left:8px;':'')+'"">'
         +'<div style="display:flex;justify-content:space-between;margin-bottom:4px;">'
-        +'<span style="font-size:12px;font-weight:700;color:#555;">'+from+'</span>'
+        +'<span style="font-size:12px;font-weight:700;color:#555;">'+from+(isUnread?'<span style="font-size:10px;background:#e53e3e;color:#fff;border-radius:4px;padding:1px 4px;margin-left:4px;">'+(_vi?'Mới':'NEW')+'</span>':'')+'</span>'
         +'<span style="font-size:11px;color:#aaa;">'+esc(time)+'</span></div>';
       if(m.imgUrl){html+='<img src="'+esc(m.imgUrl)+'" style="max-width:150px;border-radius:6px;" alt="image">';}
-      else{html+='<div style="font-size:13px;color:#333;">'+esc(m.text||'')+'</div>';}
+      else{html+='<div style="font-size:13px;color:#333;font-weight:'+(isUnread?'700':'400')+';">'+esc(m.text||'')+'</div>';}
       html+='<button onclick="btobReply(\''+esc(m.storeId||'')+'\',\''+esc(m.storeName||'')+'\',this)" style="font-size:11px;padding:4px 10px;background:#e8f4ee;color:#1a6b2a;border:1px solid #a5d6a7;border-radius:6px;cursor:pointer;margin-top:6px;">'+(_vi?'Trả lời':'返信')+'</button>';
       html+='<div id="btob-reply-'+esc(m.storeId||m.id)+'" style="display:none;margin-top:8px;"></div>';
       html+='</div>';
@@ -908,11 +981,12 @@ function loadBtobInvoices(){
 }
 
 function refreshBtobStoreFilters(){
+  var subSel=document.getElementById('btob-sub-store-filter');
   var chatSel=document.getElementById('btob-chat-store-filter');
   var invSel=document.getElementById('btob-inv-store-filter');
   var _vi=typeof adminLang!=='undefined'&&adminLang==='vi';
   var allLabel=_vi?'-- Tất cả cửa hàng --':'-- 全店舗 --';
-  [chatSel,invSel].forEach(function(sel){
+  [subSel,chatSel,invSel].forEach(function(sel){
     if(!sel)return;
     var cur=sel.value;
     sel.innerHTML='<option value="">'+allLabel+'</option>';
