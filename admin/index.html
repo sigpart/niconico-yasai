@@ -776,6 +776,11 @@ function renderBtobSubs(){
   var dayNamesJa=['日','月','火','水','木','金','土'];
   var dayNamesVi=['CN','T2','T3','T4','T5','T6','T7'];
   if(!deliveries.length){el.innerHTML='<p style="color:#888;padding:8px 0;">'+(_vi?'Không có lịch giao trong tháng này':'この月の配達予定はありません')+'</p>';return;}
+  // 今週の範囲（月曜〜日曜）
+  var today=new Date();today.setHours(0,0,0,0);
+  var todayWd=today.getDay()||7;// 1=Mon…7=Sun
+  var weekStart=new Date(today);weekStart.setDate(today.getDate()-(todayWd-1));
+  var weekEnd=new Date(weekStart);weekEnd.setDate(weekStart.getDate()+6);
   var html='<table style="width:100%;border-collapse:collapse;font-size:13px;">'
     +'<tr style="background:#f0f4f8;">'
     +'<th style="padding:8px;text-align:left;">'+(_vi?'Ngày':'日付')+'</th>'
@@ -791,8 +796,16 @@ function renderBtobSubs(){
     var statusHtml=d.skip
       ?'<span style="color:#e53e3e;font-weight:700;">'+(_vi?'Bỏ':'スキップ')+'</span>'
       :'<span style="color:#1a6b2a;">'+(_vi?'Bình thường':'通常')+'</span>';
-    html+='<tr style="border-bottom:1px solid #eee;">'
-      +'<td style="padding:8px;white-space:nowrap;">'+esc(dateStr)+'</td>'
+    var isThisWeek=d.date>=weekStart&&d.date<=weekEnd;
+    var isToday=d.date.getTime()===today.getTime();
+    var rowStyle=isToday
+      ?'border-bottom:1px solid #eee;background:#fff3cd;'
+      :(isThisWeek?'border-bottom:1px solid #eee;background:#fffde7;':'border-bottom:1px solid #eee;');
+    var weekBadge=isToday
+      ?'<span style="font-size:10px;background:#f59e0b;color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;">'+(_vi?'Hôm nay':'今日')+'</span>'
+      :(isThisWeek?'<span style="font-size:10px;background:#1a6b2a;color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;">'+(_vi?'Tuần này':'今週')+'</span>':'');
+    html+='<tr style="'+rowStyle+'">'
+      +'<td style="padding:8px;white-space:nowrap;font-weight:'+(isThisWeek?'700':'400')+';">'+esc(dateStr)+weekBadge+'</td>'
       +'<td style="padding:8px;font-weight:700;">'+esc(d.storeName)+'</td>'
       +'<td style="padding:8px;text-align:center;">'+d.items+(_vi?' món':'品目')+'</td>'
       +'<td style="padding:8px;text-align:center;">'+statusHtml+'</td>'
