@@ -321,6 +321,12 @@
 <div class="aq-card"><div class="aq-val" id="aq-rev">0 ₫</div><div class="aq-lbl" id="aq-rev-lbl">Doanh thu</div></div>
 <div class="aq-card"><div class="aq-val" id="aq-pub">0</div><div class="aq-lbl" id="aq-pub-lbl">Đang bán</div></div>
 </div>
+<div id="btob-today-section" style="display:none;">
+<div class="admin-section" style="margin-bottom:16px;">
+<div class="admin-sec-title">🚚 <span id="btob-today-ttl">今日のBtoB配達</span></div>
+<div id="btob-today-list"></div>
+</div>
+</div>
 <div class="admin-section">
 <div class="admin-sec-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">📋 <span id="adm-orders-ttl">Đơn hàng</span><span style="display:flex;align-items:center;gap:8px;"><span id="adm-orders-lastupdated" style="font-size:11px;color:var(--muted);font-weight:400;"></span><button onclick="adminRefreshOrders()" style="font-size:12px;padding:4px 10px;border:1.5px solid var(--g1);border-radius:6px;background:#fff;color:var(--g1);cursor:pointer;font-weight:700;">🔄 更新</button></span></div>
 <div style="display:flex;gap:0;margin-bottom:12px;border-radius:8px;overflow:hidden;border:1.5px solid var(--g3);">
@@ -719,7 +725,7 @@ giữa người sản xuất và người tiêu dùng</textarea></div>
   window.__ADMIN_AUTO_OPEN = true;
 })();
 </script>
-<script src="../main.js?v=222"></script>
+<script src="../main.js?v=223"></script>
 <script>
 function switchAdminTab(tab){
   if(document.getElementById('adm-inline-chat')&&typeof restoreAdminBody==='function'){restoreAdminBody();}
@@ -731,7 +737,7 @@ function switchAdminTab(tab){
     if(el)el.style.display=active?'block':'none';
     if(btn){btn.style.background=active?'rgba(255,255,255,.18)':'transparent';btn.style.color=active?'#fff':'rgba(255,255,255,.65)';btn.style.borderBottom=active?'3px solid #fff':'3px solid transparent';}
   });
-  if(tab==='main'){var el=document.getElementById('admin-screen');if(el)el.scrollTop=0;}
+  if(tab==='main'){var el=document.getElementById('admin-screen');if(el)el.scrollTop=0;loadBtobForMainTab();}
   if(tab==='btob'){
     loadBtobData();
     try{localStorage.setItem('nny_btob_chat_last_read',Date.now().toString());}catch(e){}
@@ -751,6 +757,108 @@ var _btobMonth=(function(){var n=new Date();return n.getFullYear()+'-'+String(n.
 var _btobSubStore='';
 var _btobChatStore='';
 var _btobInvStore='';
+var _btobDeliveryStatuses={};
+
+function loadBtobDeliveryStatuses(cb){
+  if(!fbDb)return;
+  var today=new Date();today.setHours(0,0,0,0);
+  var todayStr=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  fbDb.collection('btob_deliveries').where('deliveryDate','==',todayStr).get().then(function(snap){
+    snap.forEach(function(d){
+      var dat=d.data();
+      _btobDeliveryStatuses[dat.subscriptionId+'_'+dat.deliveryDate]=dat.status||'pending';
+    });
+    renderMainTabBtob();
+    if(typeof renderBtobSubs==='function')renderBtobSubs();
+    if(cb)cb();
+  }).catch(function(){if(cb)cb();});
+}
+
+function loadBtobForMainTab(){
+  if(typeof fbDb==='undefined'||!fbDb)return;
+  var _cu=(typeof fbUser!=='undefined'&&fbUser)||(typeof fbAuth!=='undefined'&&fbAuth&&fbAuth.currentUser);
+  if(!_cu||!_cu.email){
+    if(typeof fbAuth!=='undefined'&&fbAuth){
+      var _unsub=fbAuth.onAuthStateChanged(function(u){if(u&&u.email){_unsub();loadBtobForMainTab();}});
+    }
+    return;
+  }
+  if(_btobSubRows.length){
+    loadBtobDeliveryStatuses();
+  }else{
+    fbDb.collection('btob_subscriptions').get().then(function(snap){
+      _btobSubRows=[];
+      snap.forEach(function(d){_btobSubRows.push(Object.assign({id:d.id},d.data()));});
+      loadBtobDeliveryStatuses();
+    }).catch(function(){loadBtobDeliveryStatuses();});
+  }
+}
+
+function renderMainTabBtob(){
+  var section=document.getElementById('btob-today-section');
+  var listEl=document.getElementById('btob-today-list');
+  var ttlEl=document.getElementById('btob-today-ttl');
+  if(!section||!listEl)return;
+  var _vi=typeof adminLang!=='undefined'&&adminLang==='vi';
+  if(ttlEl)ttlEl.textContent=_vi?'Giao hàng BtoB hôm nay':'今日のBtoB配達';
+  var today=new Date();today.setHours(0,0,0,0);
+  var todayStr=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  var todayDeliveries=[];
+  _btobSubRows.forEach(function(r){
+    var dates=getDeliveryDates(today.getFullYear(),today.getMonth()+1,r.weekday||'mon',r.frequency||'weekly');
+    var hasToday=dates.some(function(d){return d.getDate()===today.getDate()&&d.getMonth()===today.getMonth()&&d.getFullYear()===today.getFullYear();});
+    if(hasToday){
+      var statusKey=r.id+'_'+todayStr;
+      todayDeliveries.push({subId:r.id,storeName:r.storeName||r.id,itemCount:(r.items||[]).length,itemsList:r.items||[],skip:r.skip_next,status:_btobDeliveryStatuses[statusKey]||'pending',todayStr:todayStr});
+    }
+  });
+  if(!todayDeliveries.length){section.style.display='none';return;}
+  section.style.display='block';
+  var statusLabel={pending:_vi?'⏳ Chờ':'⏳ 準備中',prepared:_vi?'✅ Đã chuẩn bị':'✅ 準備完了',delivered:_vi?'🚚 Đã giao':'🚚 配達完了'};
+  var html='';
+  todayDeliveries.forEach(function(d){
+    var sColor=d.status==='delivered'?'#065f46':d.status==='prepared'?'#1a4b8a':'#7a5c00';
+    var sBg=d.status==='delivered'?'#d1fae5':d.status==='prepared'?'#dbeafe':'#fff8e1';
+    var actionBtn='';
+    if(!d.skip){
+      if(d.status==='pending')actionBtn='<button onclick="setBtobDeliveryStatus(\''+esc(d.subId)+'\',\''+d.todayStr+'\',\'prepared\')" style="font-size:11px;padding:4px 10px;background:#1a6b2a;color:#fff;border:none;border-radius:6px;cursor:pointer;margin-top:4px;">'+(_vi?'Đã chuẩn bị':'準備完了')+'</button>';
+      else if(d.status==='prepared')actionBtn='<button onclick="setBtobDeliveryStatus(\''+esc(d.subId)+'\',\''+d.todayStr+'\',\'delivered\')" style="font-size:11px;padding:4px 10px;background:#1a4b8a;color:#fff;border:none;border-radius:6px;cursor:pointer;margin-top:4px;">'+(_vi?'Đã giao':'配達完了')+'</button>';
+    }
+    html+='<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1.5px solid #e0e0e0;border-radius:8px;margin-bottom:8px;background:#fff;">'
+      +'<div>'
+      +'<div style="font-weight:700;font-size:14px;">🏪 '+esc(d.storeName)+(d.skip?'<span style="font-size:11px;color:#e53e3e;margin-left:6px;">('+(_vi?'Bỏ':'スキップ')+')</span>':'')+'</div>'
+      +'<div style="font-size:12px;color:#666;margin-top:2px;">'+d.itemCount+(_vi?' món':'品目')+'</div>'
+      +'</div>'
+      +'<div style="display:flex;flex-direction:column;align-items:flex-end;">'
+      +'<span style="background:'+sBg+';color:'+sColor+';border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;">'+statusLabel[d.status]+'</span>'
+      +actionBtn
+      +'</div></div>';
+  });
+  listEl.innerHTML=html;
+}
+
+function setBtobDeliveryStatus(subscriptionId,deliveryDate,status){
+  if(!fbDb)return;
+  var docId=subscriptionId+'_'+deliveryDate;
+  var sub=null;
+  for(var i=0;i<_btobSubRows.length;i++){if(_btobSubRows[i].id===subscriptionId){sub=_btobSubRows[i];break;}}
+  sub=sub||{};
+  fbDb.collection('btob_deliveries').doc(docId).set({
+    subscriptionId:subscriptionId,
+    storeId:sub.storeId||sub.id||subscriptionId,
+    storeName:sub.storeName||subscriptionId,
+    deliveryDate:deliveryDate,
+    items:sub.items||[],
+    status:status,
+    updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  },{merge:true}).then(function(){
+    _btobDeliveryStatuses[subscriptionId+'_'+deliveryDate]=status;
+    var _vi=typeof adminLang!=='undefined'&&adminLang==='vi';
+    if(typeof showToast==='function')showToast(status==='prepared'?(_vi?'Đã cập nhật':'準備完了としました'):(_vi?'Đã giao':'配達完了としました'));
+    renderMainTabBtob();
+    renderBtobSubs();
+  }).catch(function(e){console.error(e);alert('更新失敗');});
+}
 
 function getDeliveryDates(year,month,weekday,freq){
   var wdMap={mon:1,tue:2,wed:3,thu:4,fri:5,sat:6};
@@ -812,6 +920,14 @@ function renderBtobSubs(){
       ?'<span style="color:#e53e3e;font-weight:700;">'+(_vi?'Bỏ':'スキップ')+'</span>'
       :'<span style="color:#1a6b2a;">'+(_vi?'Bình thường':'通常')+'</span>';
     var isThisWeek=d.date>=weekStart&&d.date<=weekEnd;
+    var isToday0=d.date.getTime()===today.getTime();
+    if(isToday0&&!d.skip){
+      var _delivDs=d.date.getFullYear()+'-'+String(d.date.getMonth()+1).padStart(2,'0')+'-'+String(d.date.getDate()).padStart(2,'0');
+      var _delivSt=_btobDeliveryStatuses[d.subId+'_'+_delivDs]||'pending';
+      if(_delivSt==='delivered')statusHtml+='<span style="display:block;font-size:10px;background:#1a4b8a;color:#fff;border-radius:4px;padding:1px 4px;margin-top:2px;">🚚'+(_vi?'Đã giao':'配達完了')+'</span>';
+      else if(_delivSt==='prepared')statusHtml+='<span style="display:block;font-size:10px;background:#1a6b2a;color:#fff;border-radius:4px;padding:1px 4px;margin-top:2px;">✅'+(_vi?'Đã chuẩn bị':'準備完了')+'</span>';
+      else statusHtml+='<span style="display:block;font-size:10px;background:#f59e0b;color:#fff;border-radius:4px;padding:1px 4px;margin-top:2px;">⏳'+(_vi?'Chờ':'準備中')+'</span>';
+    }
     var isToday=d.date.getTime()===today.getTime();
     var rowStyle=isToday?'border-bottom:1px solid #eee;background:#fff3cd;'
       :(isThisWeek?'border-bottom:1px solid #eee;background:#fffde7;':'border-bottom:1px solid #eee;');
@@ -1033,6 +1149,7 @@ function loadBtobData(){
     renderBtobChat();
   },function(err){console.error('[BtoB chats]',err&&err.code,err);var el=document.getElementById('btob-chat-list');if(el)el.innerHTML='<p style="color:#e53e3e;">読み込みエラー ('+(err&&err.code||'unknown')+')</p>';});
   loadBtobInvoices();
+  loadBtobDeliveryStatuses();
 }
 
 function btobReply(storeId,storeName,btn){

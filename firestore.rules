@@ -106,6 +106,15 @@ service cloud.firestore {
       allow create, update, delete: if request.auth != null && request.auth.token.email != null;
     }
 
+    // BtoB配達記録: 管理者のみ読み書き、店舗は自分のものを読み取り可
+    match /btob_deliveries/{docId} {
+      allow read: if request.auth != null && (
+        request.auth.token.email != null ||
+        resource.data.storeId == request.auth.uid
+      );
+      allow write: if request.auth != null && request.auth.token.email != null;
+    }
+
     // チャット（BtoB フラットコレクション）
     // read/list: 管理者（メール認証）またはstoreIdが一致するユーザー
     //   ※ rules_version='2' により where('storeId','==',uid) クエリは storeId一致条件で許可される

@@ -2219,6 +2219,10 @@ if(typeof renderBtobChat==="function")renderBtobChat();
 if(typeof loadBtobInvoices==="function")loadBtobInvoices();
 if(typeof refreshBtobStoreFilters==="function")refreshBtobStoreFilters();
 }
+var _mainEl=document.getElementById("adm-tab-main");
+if(_mainEl&&_mainEl.style.display!=="none"){
+if(typeof renderMainTabBtob==="function")renderMainTabBtob();
+}
 }
 function applyAdminI18n(){
 var isVi=adminLang==="vi";
