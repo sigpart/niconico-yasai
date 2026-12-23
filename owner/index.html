@@ -271,6 +271,7 @@ input:checked+.toggle-slider::before{transform:translateX(22px);}
       <div id="next-delivery-content">
         <div id="next-delivery-items"></div>
         <div id="next-delivery-skip-info" style="font-size:12px;color:#888;margin-top:8px;"></div>
+        <div id="today-delivery-status" style="display:none;margin-top:10px;"></div>
       </div>
     </div>
     <div class="card">
@@ -525,6 +526,8 @@ var ORDERS_BTOB=[];
 var CHATS=[];
 var fbApp=null,fbDb=null,fbAuth=null;
 var _chatUnsubscribe=null;
+var _deliveryUnsubscribe=null;
+var _todayDelStatus="none";
 var _manualLogin=false; // 手動ログイン済みフラグ
 var _registering=false; // 新規登録処理中フラグ（onAuthStateChangedの干渉を防ぐ）
 
@@ -598,7 +601,8 @@ var T={
     forgot_back:"ログイン画面へ戻る",
     forgot_sent:"リセットメールを送信しました。受信トレイとスパムフォルダをご確認ください。リンクの有効期限は1時間です。",
     forgot_notfound:"このメールアドレスは登録されていません。新規登録をお試しください。",
-    forgot_toomany:"リセットメールの送信回数が多すぎます。しばらくしてから再試行してください。"
+    forgot_toomany:"リセットメールの送信回数が多すぎます。しばらくしてから再試行してください。",
+    del_status_pending:"⏳ 準備中",del_status_prepared:"✅ 準備完了",del_status_delivered:"🚚 配達完了"
   },
   en:{
     login_title:"Business Order Portal",login_subtitle:"For Restaurants & Food Businesses",
@@ -668,7 +672,8 @@ var T={
     forgot_back:"Back to Login",
     forgot_sent:"Reset email sent. Please check your inbox and spam folder. The link expires in 1 hour.",
     forgot_notfound:"This email is not registered. Please sign up.",
-    forgot_toomany:"Too many reset attempts. Please try again later."
+    forgot_toomany:"Too many reset attempts. Please try again later.",
+    del_status_pending:"⏳ Preparing",del_status_prepared:"✅ Ready to Deliver",del_status_delivered:"🚚 Delivered"
   },
   vi:{
     login_title:"Cổng đặt hàng doanh nghiệp",login_subtitle:"Dành cho nhà hàng & doanh nghiệp",
@@ -738,7 +743,8 @@ var T={
     forgot_back:"Quay lại đăng nhập",
     forgot_sent:"Đã gửi email đặt lại. Vui lòng kiểm tra hộp thư đến và thư mục spam. Liên kết có hiệu lực trong 1 giờ.",
     forgot_notfound:"Email này chưa được đăng ký. Vui lòng đăng ký mới.",
-    forgot_toomany:"Gửi quá nhiều lần. Vui lòng thử lại sau."
+    forgot_toomany:"Gửi quá nhiều lần. Vui lòng thử lại sau.",
+    del_status_pending:"⏳ Đang chuẩn bị",del_status_prepared:"✅ Sẵn sàng giao",del_status_delivered:"🚚 Đã giao"
   }
 };
 
@@ -1272,6 +1278,7 @@ function showMainApp(){
   renderHistoryTab();
   renderInvoiceTab();
   applyTranslations();
+  loadTodayDeliveryStatus();
   hideLoading();
 }
 
@@ -1296,6 +1303,7 @@ function renderHomeTab(){
     alertBox.innerHTML='<div class="alert-box"><div class="alert-icon">⚠️</div><div class="alert-text"><strong>'+escHtml(t("alert_unpaid_title"))+'</strong>'+escHtml(t("alert_unpaid_body"))+'</div></div>';
   }else{alertBox.innerHTML="";}
   renderNextDelivery();
+  renderDeliveryStatus();
   renderRecentOrders();
 }
 
@@ -1336,6 +1344,40 @@ function renderRecentOrders(){
     html+='<div class="order-row"><div class="order-meta"><span class="order-date">'+escHtml(date)+'</span><span class="badge '+statusClass+'">'+escHtml(status)+'</span></div><div class="order-items">'+itemsText+'</div>'+(total?'<div class="order-total">'+total+'</div>':"")+'</div>';
   });
   el.innerHTML=html;
+}
+
+function loadTodayDeliveryStatus(){
+  if(!CUR_USER)return;
+  if(_deliveryUnsubscribe){_deliveryUnsubscribe();_deliveryUnsubscribe=null;}
+  var today=new Date();
+  var mm=today.getMonth()+1;
+  var dd=today.getDate();
+  var todayStr=today.getFullYear()+'-'+(mm<10?'0':'')+mm+'-'+(dd<10?'0':'')+dd;
+  _deliveryUnsubscribe=fbDb.collection("btob_deliveries")
+    .where("deliveryDate","==",todayStr)
+    .where("storeId","==",CUR_USER.uid)
+    .onSnapshot(function(snap){
+      var status="none";
+      snap.forEach(function(d){
+        var s=d.data().status||"pending";
+        if(s==="delivered")status="delivered";
+        else if(s==="prepared"&&status!=="delivered")status="prepared";
+        else if(s==="pending"&&status==="none")status="pending";
+      });
+      _todayDelStatus=status;
+      renderDeliveryStatus();
+    },function(e){console.error("[owner] delivery status:",e);});
+}
+
+function renderDeliveryStatus(){
+  var el=document.getElementById("today-delivery-status");
+  if(!el)return;
+  if(_todayDelStatus==="none"){el.style.display="none";return;}
+  el.style.display="block";
+  var color=_todayDelStatus==="delivered"?"#15803d":_todayDelStatus==="prepared"?"#1d4ed8":"#92400e";
+  var bg=_todayDelStatus==="delivered"?"#dcfce7":_todayDelStatus==="prepared"?"#dbeafe":"#fef3c7";
+  var label=t("del_status_"+_todayDelStatus);
+  el.innerHTML='<div style="background:'+bg+';color:'+color+';border-radius:8px;padding:8px 12px;font-size:13px;font-weight:700;text-align:center;">'+escHtml(label)+'</div>';
 }
 
 // ---- SUBSCRIPTION TAB ----
