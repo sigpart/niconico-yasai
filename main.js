@@ -950,7 +950,7 @@ if(typeof loadFirebaseConfigUI==="function")loadFirebaseConfigUI();
 if(typeof loadBankConfigUI==="function")loadBankConfigUI();
 if(typeof loadLineCfgUI==="function")loadLineCfgUI();
 if(fbEnabled&&typeof loadFromFirebase==="function"){
-loadFromFirebase(function(){renderProducts();setTimeout(_autoSyncProducts,1000);startFbPolling();});
+loadFromFirebase(function(){renderProducts();setTimeout(_autoSyncProducts,1000);startFbPolling();startProductsListener();});
 }
 }
 function closeAdmin(){var sc=document.getElementById("admin-screen");if(sc){sc.classList.remove("on");sc.style.display="none";}}
@@ -1448,7 +1448,7 @@ return;
 }
 var ok=initFirebase();
 if(ok){
-loadFromFirebase(function(){renderProducts();setTimeout(_autoSyncProducts,1000);startFbPolling();var as=document.getElementById("admin-screen");if(as&&as.classList.contains("on")&&typeof renderAdminAll==="function")renderAdminAll();});
+loadFromFirebase(function(){renderProducts();setTimeout(_autoSyncProducts,1000);startFbPolling();startProductsListener();var as=document.getElementById("admin-screen");if(as&&as.classList.contains("on")&&typeof renderAdminAll==="function")renderAdminAll();});
 } else if(_fbInitTry<30){
 setTimeout(doFirebaseInit,500);
 }
@@ -3878,26 +3878,27 @@ nnyUpdateBadge();
 // ─────────────────────────────────────────────────────────────
 
 var _fbPollTimer=null;
-function startFbPolling(){
+var _productsUnsubscribe=null;
+function startProductsListener(){
 if(!fbEnabled||!fbDb)return;
-if(_fbPollTimer)clearInterval(_fbPollTimer);
-_fbPollTimer=setInterval(function(){
-var _admScr2=document.getElementById("admin-screen");
-var _isAdmOpen=_admScr2&&_admScr2.classList.contains("on");
-if(_isAdmOpen){var _ts=document.getElementById("adm-orders-lastupdated");if(_ts){var _now=new Date();_ts.textContent=(_now.getHours()<10?"0":"")+_now.getHours()+":"+(_now.getMinutes()<10?"0":"")+_now.getMinutes()+":"+(_now.getSeconds()<10?"0":"")+_now.getSeconds()+" 自動更新中";}}
-
-fbDb.collection("products").get().then(function(snap){
+if(_productsUnsubscribe){_productsUnsubscribe();_productsUnsubscribe=null;}
+var _firstSnap=true;
+_productsUnsubscribe=fbDb.collection("products").onSnapshot(function(snap){
+// 初回スナップショットはloadFromFirebaseで処理済みのためスキップ
+if(_firstSnap){_firstSnap=false;return;}
 var changed=false;
-snap.forEach(function(doc){
-var d=doc.data();
+snap.docChanges().forEach(function(change){
+if(change.type!=="modified"&&change.type!=="added")return;
+var d=change.doc.data();
 if(!d||!d.id)return;
 var p=PRODUCTS.find(function(x){return Number(x.id)===Number(d.id);});
 if(p){
+var _pChgAge=_localProductChanges[p.id]?Date.now()-_localProductChanges[p.id]:Infinity;
+if(d.pub!==undefined&&p.pub!==d.pub&&_pChgAge>60000){p.pub=d.pub;changed=true;}
 if(d.stock!==undefined&&d.stock>=0&&p.stock!==d.stock){p.stock=d.stock;changed=true;}
 if(d.price!==undefined&&d.price>0&&p.price!==d.price){p.price=d.price;changed=true;}
-var _pChgAge=_localProductChanges[p.id]?Date.now()-_localProductChanges[p.id]:Infinity;
 if(d.badge!==undefined&&p.badge!==d.badge&&_pChgAge>60000){p.badge=d.badge;changed=true;}
-if(d.pub!==undefined&&p.pub!==d.pub&&_pChgAge>60000){p.pub=d.pub;changed=true;}
+if(d.img&&p.img!==d.img){p.img=d.img;changed=true;}
 var _defNames=["新商品","Sản phẩm mới","New Product"];
 if(d.ja&&p.ja!==d.ja&&_defNames.indexOf(d.ja)<0){p.ja=d.ja;changed=true;}
 if(d.vi&&p.vi!==d.vi){p.vi=d.vi;changed=true;}
@@ -3905,17 +3906,23 @@ if(d.en&&p.en!==d.en&&_defNames.indexOf(d.en)<0){p.en=d.en;changed=true;}
 if(d.dja!==undefined&&p.dja!==d.dja&&d.dja!==""&&d.dja!=="説明を入力"){p.dja=d.dja;changed=true;}
 if(d.dvi!==undefined&&p.dvi!==d.dvi){p.dvi=d.dvi;changed=true;}
 if(d.den!==undefined&&p.den!==d.den&&d.den!==""&&d.den!=="Nhập mô tả"){p.den=d.den;changed=true;}
-if(d.img&&p.img!==d.img){p.img=d.img;changed=true;}
 if(d.unit&&p.unit!==d.unit){p.unit=d.unit;changed=true;}
 if(d.unitvi&&p.unitvi!==d.unitvi){p.unitvi=d.unitvi;changed=true;}
 if(d.season&&JSON.stringify(p.season)!==JSON.stringify(d.season)){p.season=d.season;changed=true;}
 }else if(d.vi||d.ja||d.en){
-// 農家がFirebaseに追加した新規商品をユーザー画面に反映
 PRODUCTS.push(d);changed=true;
 }
 });
-if(changed){applyViPatches();renderProducts();}
-}).catch(function(){});
+if(changed){applyViPatches();renderProducts();saveProducts();}
+},function(e){console.error("[NNY] products listener:",e);});
+}
+function startFbPolling(){
+if(!fbEnabled||!fbDb)return;
+if(_fbPollTimer)clearInterval(_fbPollTimer);
+_fbPollTimer=setInterval(function(){
+var _admScr2=document.getElementById("admin-screen");
+var _isAdmOpen=_admScr2&&_admScr2.classList.contains("on");
+if(_isAdmOpen){var _ts=document.getElementById("adm-orders-lastupdated");if(_ts){var _now=new Date();_ts.textContent=(_now.getHours()<10?"0":"")+_now.getHours()+":"+(_now.getMinutes()<10?"0":"")+_now.getMinutes()+":"+(_now.getSeconds()<10?"0":"")+_now.getSeconds()+" 自動更新中";}}
 fbDb.collection("reviews").doc("all").get().then(function(doc){
 if(!doc.exists||!doc.data()||!doc.data().data)return;
 var fbRv=doc.data().data;var changed=false;
