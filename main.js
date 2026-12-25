@@ -1033,7 +1033,7 @@ wa.innerHTML=wh;
 }
 function renderPE(){/* replaced by renderAdminProducts2 */}
 function tglPE(id){var b=document.getElementById("pebody-"+id);b.classList.toggle("open");var x=document.getElementById("pex-"+id);if(x)x.style.transform=b.classList.contains("open")?"rotate(90deg)":"";}
-function tglPub(id,val){var p=PRODUCTS.find(function(x){return x.id===id;});if(!p)return;p.pub=val;var l=document.getElementById("ptl-"+id);if(l){l.textContent=val?T("pubLbl"):T("unpubLbl");l.className="pe-tgl-lbl"+(val?" on":"");}if(typeof fbSaveProduct==="function")fbSaveProduct(p);renderProducts();}
+function tglPub(id,val){var p=PRODUCTS.find(function(x){return x.id===id;});if(!p)return;p.pub=val;var l=document.getElementById("ptl-"+id);if(l){l.textContent=val?T("pubLbl"):T("unpubLbl");l.className="pe-tgl-lbl"+(val?" on":"");}if(typeof fbSaveProduct==="function")fbSaveProduct(p);saveProducts();renderProducts();}
 /* pubAll → see ADMIN_JS */
 /* unpubAll → see ADMIN_JS */
 /* pubSeason old removed */
