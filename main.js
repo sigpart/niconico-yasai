@@ -3139,14 +3139,16 @@ if(admLbl)admLbl.textContent=lang==="ja"?"管理者ログイン":lang==="en"?"Ad
 // 3言語ヘルパー
 function fbSaveProduct(p){
 if(!fbEnabled||!fbDb)return;
-if(p.img&&p.img.length>200000){
-resizeImage(p.img,400,400,function(resized){
-var data=Object.assign({},p,{img:resized});
-fbDb.collection("products").doc(String(p.id)).set(data).catch(function(e){console.error(e);});
+function _doSet(data){
+fbDb.collection("products").doc(String(p.id)).set(data).catch(function(e){
+console.error(e);
+if(e&&e.code==="permission-denied"){showToast("⚠️ 保存失敗: Firebase認証が必要です（設定 > Firebase > 管理者Firebase認証）");}
 });
+}
+if(p.img&&p.img.length>200000){
+resizeImage(p.img,400,400,function(resized){_doSet(Object.assign({},p,{img:resized}));});
 } else {
-var data=Object.assign({},p);
-fbDb.collection("products").doc(String(p.id)).set(data).catch(function(e){console.error(e);});
+_doSet(Object.assign({},p));
 }
 }
 function resizeImage(dataURL,maxW,maxH,cb){
