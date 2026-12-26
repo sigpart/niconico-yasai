@@ -3888,6 +3888,7 @@ var _firstSnap=true;
 _productsUnsubscribe=fbDb.collection("products").onSnapshot(function(snap){
 // 初回スナップショットはloadFromFirebaseで処理済みのためスキップ
 if(_firstSnap){_firstSnap=false;return;}
+try{
 var changed=false;
 snap.docChanges().forEach(function(change){
 if(change.type!=="modified"&&change.type!=="added")return;
@@ -3916,6 +3917,7 @@ PRODUCTS.push(d);changed=true;
 }
 });
 if(changed){applyViPatches();renderProducts();saveProducts();}
+}catch(e){console.error("[NNY] products snapshot error:",e);}
 },function(e){console.error("[NNY] products listener:",e);});
 }
 function startFbPolling(){
