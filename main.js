@@ -2750,12 +2750,12 @@ function togglePub(id,val){
 var p=PRODUCTS.find(function(x){return x.id===id;});
 if(p){
 p.pub=val;
+_localProductChanges[id]=Date.now();
+try{var _lpcSave=JSON.parse(localStorage.getItem('nny_prod_changes')||'{}');_lpcSave[id]=_localProductChanges[id];localStorage.setItem('nny_prod_changes',JSON.stringify(_lpcSave));}catch(e){}
 saveProducts();
 renderProducts();
-// Firebaseに公開状態を保存して全端末に反映
-if(typeof fbEnabled!=="undefined"&&fbEnabled&&fbDb){
-fbDb.collection("products").doc(String(p.id)).set({pub:val},{merge:true}).catch(function(e){console.error(e);});
-}
+renderAdminProducts2();
+if(typeof fbSaveProduct==="function")fbSaveProduct(p);
 }
 }
 function handleProdImg(ev,id){
